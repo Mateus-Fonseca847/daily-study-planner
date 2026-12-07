@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seedSnapshot } from './helpers';
 
 /** Terça, 10/11/2026, 10h30. */
@@ -27,7 +27,7 @@ const TRAINING = {
   end: '2026-11-11T20:00:00',
   recurrence: { freq: 'semanal', interval: 1, weekdays: [1, 3], end: { kind: 'nunca' } },
 };
-const cell = (page: import('@playwright/test').Page, date: string) =>
+const cell = (page: Page, date: string) =>
   page.locator(`[role="gridcell"][data-drop-date="${date}"]`);
 
 test.describe('Lixeira no painel da tarefa', () => {
