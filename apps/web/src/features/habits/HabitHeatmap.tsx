@@ -12,7 +12,7 @@ import {
 } from '../../lib/habits';
 import { formatAmount, formatLongDay, monthlySummary, stateText } from '../../lib/habits/summary';
 import { habitColorClass } from './habit-icons';
-import { HeatGrid, HeatLegend, type CellView } from './HeatGrid';
+import { HeatGrid, HeatLegend, type CellKind, type CellView } from './HeatGrid';
 
 interface HabitHeatmapProps {
   habit: Habit;
@@ -37,6 +37,15 @@ export function habitCellLabel(habit: Habit, date: string, ctx: HabitContext): s
   return `${base} (${formatAmount(value, habit.unit)} de ${formatAmount(targetOn(habit, date), habit.unit)})`;
 }
 
+/** Tipo visual da célula de um hábito num dia (o mesmo no heatmap anual e no do Painel). */
+export function habitCellKind(habit: Habit, date: string, ctx: HabitContext): CellKind {
+  const state = dayState(habit, date, ctx);
+  if (state === 'futuro') return 'future';
+  if (state === 'nao-agendado') return 'off';
+  if (state === 'descanso') return 'rest';
+  return levelOn(habit, date, ctx);
+}
+
 /** Heatmap de um hábito: grade, legenda e a tabela por mês, visualmente oculta. */
 export function HabitHeatmap({ habit, ctx, from, to, onDay }: HabitHeatmapProps) {
   const columns = useMemo(() => weekColumns(from, to), [from, to]);
@@ -51,18 +60,10 @@ export function HabitHeatmap({ habit, ctx, from, to, onDay }: HabitHeatmapProps)
   );
   const color = habitColorClass(habit.color);
 
-  const cell = (date: string): CellView => {
-    const state = dayState(habit, date, ctx);
-    const kind =
-      state === 'futuro'
-        ? 'future'
-        : state === 'nao-agendado'
-          ? 'off'
-          : state === 'descanso'
-            ? 'rest'
-            : levelOn(habit, date, ctx);
-    return { kind, label: habitCellLabel(habit, date, ctx) };
-  };
+  const cell = (date: string): CellView => ({
+    kind: habitCellKind(habit, date, ctx),
+    label: habitCellLabel(habit, date, ctx),
+  });
 
   return (
     <div>
