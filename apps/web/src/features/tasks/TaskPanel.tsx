@@ -4,6 +4,7 @@ import { ptBR } from 'date-fns/locale';
 import {
   BarChart3,
   CalendarClock,
+  CalendarRange,
   CircleDot,
   Clock3,
   Copy,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { EVENT_TYPES, subtaskListLabel, subtaskProgress, type EventType } from '@daily/shared';
 import { Button } from '../../components/ui/Button';
+import { DangerDialog } from '../../components/ui/DangerDialog';
 import { Menu, type MenuItem } from '../../components/ui/Menu';
 import { MetaRow, MoreOptionsToggle } from '../../components/ui/MetaRow';
 import { Modal } from '../../components/ui/Modal';
@@ -48,6 +50,8 @@ import {
   type EventFormErrors,
   type EventFormValues,
 } from '../../lib/forms/event-form';
+import { deleteSummary } from '../../lib/tasks/delete-text';
+import { openMoveTo } from '../../lib/tasks/move-store';
 import { CompleteButton } from './CompleteButton';
 import { RepeatDialog } from './RepeatDialog';
 import { RepeatPicker } from './RepeatPicker';
@@ -116,6 +120,7 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
   /** “Somente esta” só vale para mudanças pontuais (calculado ao abrir o diálogo). */
   const [allowThis, setAllowThis] = useState(true);
   const [repeatOpen, setRepeatOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   // Excluído (por outra aba, pelo menu ou pelo “Desfazer” de uma criação): fecha.
   useEffect(() => {
@@ -259,12 +264,26 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
           ),
       };
 
+  /** Excluir (botão da lixeira e menu “…”): numa série pergunta o escopo; senão, confirma. */
+  const requestDelete = () => {
+    if (buffered) setScopeFor('excluir');
+    else setDeleteOpen(true);
+  };
+
   const menuItems: MenuItem[] = event
     ? [
         {
           label: 'Duplicar',
           icon: Copy,
           onSelect: () => duplicateEventWithToast(event.seriesId),
+        },
+        {
+          label: 'Mover para…',
+          icon: CalendarRange,
+          onSelect: () => {
+            onClose();
+            openMoveTo(event.id);
+          },
         },
         ...(event.type === 'prova'
           ? []
@@ -281,16 +300,9 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
               onSelect: () => cancelEventWithUndo(event.id),
             },
         {
-          label: 'Excluir',
+          label: event.type === 'prova' ? 'Excluir permanentemente' : 'Excluir',
           icon: Trash2,
-          onSelect: () => {
-            if (buffered) {
-              setScopeFor('excluir');
-              return;
-            }
-            onClose();
-            deleteEventWithUndo(event.id);
-          },
+          onSelect: () => requestDelete(),
         },
       ]
     : [];
@@ -516,6 +528,19 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
           />
         </div>
 
+        {event && (
+          <div>
+            <Button
+              variant="danger"
+              aria-label={`Excluir ${typeName} “${event.title}”`}
+              onClick={requestDelete}
+            >
+              <Trash2 aria-hidden strokeWidth={1.5} className="size-icon-sm" />
+              Excluir
+            </Button>
+          </div>
+        )}
+
         <div className="flex flex-col gap-3">
           <MoreOptionsToggle
             open={moreOpen}
@@ -589,6 +614,25 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
           onConfirm={confirmScope}
           onClose={() => setScopeFor(null)}
         />
+      )}
+      {deleteOpen && event && (
+        <DangerDialog
+          title={
+            event.type === 'prova'
+              ? `Excluir a prova “${event.title}”?`
+              : `Excluir “${event.title}”?`
+          }
+          confirmLabel={event.type === 'prova' ? 'Excluir permanentemente' : 'Excluir'}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={() => {
+            setDeleteOpen(false);
+            onClose();
+            deleteEventWithUndo(event.id);
+          }}
+        >
+          <p>{deleteSummary(event)}</p>
+          <p>Dá para desfazer pelo aviso por alguns segundos; depois, não há como recuperar.</p>
+        </DangerDialog>
       )}
       {repeatOpen && event && (
         <RepeatDialog

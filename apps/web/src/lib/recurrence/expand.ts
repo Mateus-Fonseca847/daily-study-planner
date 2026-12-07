@@ -78,7 +78,11 @@ export function expandEvents(
     }
     const anchor = event.start.slice(0, 10);
     for (const { date } of occurrencesBetween(event.recurrence, anchor, window, today)) {
-      const view = buildOccurrence(event, date, byId.get(occurrenceId(event.id, date)));
+      const exception = byId.get(occurrenceId(event.id, date));
+      // Movida para fora da janela: aparece na janela do novo dia (laço abaixo), não nesta.
+      const moved = exception?.changes?.start?.slice(0, 10);
+      if (moved && (moved < window.from || moved > window.to)) continue;
+      const view = buildOccurrence(event, date, exception);
       if (view) out.push(view);
     }
   }

@@ -13,20 +13,18 @@ interface DayViewProps {
   selectedId: string | null;
   onSelect: (event: StudyEvent, anchor: HTMLElement) => void;
   onCreateAt: (date: string, time: string) => void;
-  /** Celular: deslizar muda o dia (1 = próximo, −1 = anterior). */
-  onStep?: (direction: 1 | -1) => void;
 }
 
 /**
  * Visão Dia (“Hoje”): grade de uma coluna larga e, ao lado, o painel com hábitos, próxima prova e
  * tarefas do dia. Abaixo de 1100 px o painel vai para cima da grade.
  */
-export function DayView({ date, events, selectedId, onSelect, onCreateAt, onStep }: DayViewProps) {
+export function DayView({ date, events, selectedId, onSelect, onCreateAt }: DayViewProps) {
   const phone = usePhone();
   const { now, today, habits, ctx } = useHabitModel();
   const days = useMemo(() => [date], [date]);
   return (
-    <div className="day-layout min-h-0 flex-1 overflow-y-auto">
+    <div className="day-layout min-h-0 flex-1 touch-pan-y overflow-y-auto">
       {phone ? (
         <CollapsibleDayPanel
           date={date}
@@ -53,7 +51,6 @@ export function DayView({ date, events, selectedId, onSelect, onCreateAt, onStep
           onSelect={onSelect}
           onCreateAt={onCreateAt}
           onCreateDay={() => undefined}
-          {...(phone && onStep ? { onSwipe: (dir) => onStep(dir === 'left' ? 1 : -1) } : {})}
         />
       </div>
     </div>

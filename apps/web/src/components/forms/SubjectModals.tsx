@@ -2,9 +2,11 @@ import { useId, useState, type FormEvent } from 'react';
 import { subjectSchema, type Subject } from '@daily/shared';
 import { useData } from '../../lib/data/app-store';
 import { deleteSubjectWithUndo } from '../../lib/data/actions';
-import { eventsOfSubject, type SubjectDeletion } from '../../lib/data/rules';
+import { subjectLinks, type SubjectDeletion } from '../../lib/data/rules';
 import { Button } from '../ui/Button';
-import { SelectField, TextField } from '../ui/Field';
+import { TextField } from '../ui/Field';
+import { DangerDialog } from '../ui/DangerDialog';
+import { cn } from '../../lib/cn';
 import { Modal } from '../ui/Modal';
 import { ColorPicker } from '../ui/ColorPicker';
 import { PICKER_COLORS } from '../../lib/palette';
@@ -69,9 +71,15 @@ export function SubjectFormModal({
   );
 }
 
-type Choice = 'delete' | 'move';
+type Choice = SubjectDeletion['kind'];
 
-/** Exclusão de matéria: com eventos associados, é preciso escolher o destino deles. */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Exclusão permanente de matéria. Sem itens ligados, só confirma. Com provas ou tarefas ligadas,
+ * oferece duas saídas: a segura (padrão) mantém tudo sem matéria; a outra apaga junto, e só
+ * libera o botão depois de marcar a confirmação explícita.
+ */
 export function SubjectDeleteModal({
   subject,
   onClose,
@@ -79,74 +87,86 @@ export function SubjectDeleteModal({
   subject: Subject;
   onClose: () => void;
 }) {
-  const subjects = useData((s) => s.subjects);
   const events = useData((s) => s.events);
-  const owned = eventsOfSubject({ events }, subject.id);
-  const others = subjects.filter((s) => s.id !== subject.id);
-  const [choice, setChoice] = useState<Choice>(others.length > 0 ? 'move' : 'delete');
-  const [target, setTarget] = useState(others[0]?.id ?? '');
+  const links = subjectLinks({ events }, subject.id);
+  const [choice, setChoice] = useState<Choice>('unlink-events');
+  const [sure, setSure] = useState(false);
+  const items = plural(links.total, 'prova ou tarefa', 'provas e tarefas');
+  const what = [
+    links.exams > 0 && plural(links.exams, 'prova', 'provas'),
+    links.tasks > 0 && plural(links.tasks, 'tarefa', 'tarefas'),
+  ]
+    .filter(Boolean)
+    .join(' e ');
+  const deleting = links.total > 0 && choice === 'delete-events';
 
   const confirm = () => {
-    const resolution: SubjectDeletion | undefined =
-      owned.length === 0
-        ? undefined
-        : choice === 'delete'
-          ? { kind: 'delete-events' }
-          : { kind: 'move-events', toSubjectId: target };
-    deleteSubjectWithUndo(subject.id, resolution);
+    deleteSubjectWithUndo(subject.id, links.total === 0 ? undefined : { kind: choice });
     onClose();
   };
 
   return (
-    <Modal
-      title={`Excluir “${subject.name}”`}
+    <DangerDialog
+      title={`Excluir a matéria “${subject.name}”?`}
+      confirmLabel="Excluir permanentemente"
+      confirmDisabled={deleting && !sure}
+      onConfirm={confirm}
       onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button onClick={confirm}>Excluir matéria</Button>
-        </>
-      }
     >
-      <div className="flex flex-col gap-4 pb-2 text-md">
-        <p className="text-soft">
-          Esta matéria tem {owned.length}{' '}
-          {owned.length === 1 ? 'evento associado' : 'eventos associados'}. O que fazer com{' '}
-          {owned.length === 1 ? 'ele' : 'eles'}?
-        </p>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="sr-only">Destino dos eventos</legend>
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="destino"
-              checked={choice === 'move'}
-              disabled={others.length === 0}
-              onChange={() => setChoice('move')}
-            />
-            Mover para outra matéria
-          </label>
-          {choice === 'move' && others.length > 0 && (
-            <SelectField
-              label="Matéria de destino"
-              value={target}
-              options={others.map((s) => ({ value: s.id, label: s.name }))}
-              onChange={(e) => setTarget(e.target.value)}
-            />
+      {links.total === 0 ? (
+        <p>Nenhuma prova ou tarefa está ligada a esta matéria.</p>
+      ) : (
+        <>
+          <p>
+            Ligadas a esta matéria: <strong className="text-fg">{what}</strong>.
+          </p>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="sr-only">O que fazer com as provas e tarefas</legend>
+            {(
+              [
+                ['unlink-events', 'Manter as provas e tarefas, só removê-las desta matéria'],
+                [
+                  'delete-events',
+                  `Excluir também ${links.total === 1 ? 'a' : 'as'} ${items} desta matéria`,
+                ],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className={cn(
+                  'flex cursor-pointer items-start gap-3 rounded-card-sm border-hair p-3 text-fg coarse:min-h-touch',
+                  choice === value && 'border-accent-ink',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="vinculados"
+                  checked={choice === value}
+                  onChange={() => {
+                    setChoice(value);
+                    setSure(false);
+                  }}
+                  className="mt-1 size-checkbox accent-accent-ink"
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          {deleting && (
+            <label className="flex cursor-pointer items-start gap-3 text-fg coarse:min-h-touch">
+              <input
+                type="checkbox"
+                checked={sure}
+                onChange={(e) => setSure(e.target.checked)}
+                className="mt-1 size-checkbox accent-accent-ink"
+              />
+              Entendo que {links.total === 1 ? 'ela será apagada' : 'elas serão apagadas'} para
+              sempre, com conteúdos e repetições
+            </label>
           )}
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="destino"
-              checked={choice === 'delete'}
-              onChange={() => setChoice('delete')}
-            />
-            Apagar os eventos
-          </label>
-        </fieldset>
-      </div>
-    </Modal>
+        </>
+      )}
+      <p>Dá para desfazer pelo aviso por alguns segundos; depois, não há como recuperar.</p>
+    </DangerDialog>
   );
 }

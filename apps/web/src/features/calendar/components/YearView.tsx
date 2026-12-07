@@ -147,7 +147,7 @@ export function YearView({ date, today, events, onOpenDay, onOpenMonth }: YearVi
   };
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-page py-6">
+    <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-page py-6">
       <div
         ref={rootRef}
         role="group"

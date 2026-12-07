@@ -1,13 +1,26 @@
 import type { DataSnapshot, StudyEvent } from '@daily/shared';
 import type { Draft } from './repository';
 
-export type SubjectDeletion =
-  { kind: 'delete-events' } | { kind: 'move-events'; toSubjectId: string };
+/**
+ * O que fazer com as provas e tarefas de uma matéria excluída: tirá-las da matéria (padrão seguro)
+ * ou excluí-las também (séries inteiras, com as exceções).
+ */
+export type SubjectDeletion = { kind: 'unlink-events' } | { kind: 'delete-events' };
 
 export const eventsOfSubject = (
   snapshot: { events: readonly StudyEvent[] },
   subjectId: string,
 ): StudyEvent[] => snapshot.events.filter((event) => event.subjectId === subjectId);
+
+/** Quantas provas e quantas tarefas (Tarefa e Especial; uma série conta 1) a matéria tem. */
+export function subjectLinks(
+  snapshot: { events: readonly StudyEvent[] },
+  subjectId: string,
+): { exams: number; tasks: number; total: number } {
+  const owned = eventsOfSubject(snapshot, subjectId);
+  const exams = owned.filter((e) => e.type === 'prova').length;
+  return { exams, tasks: owned.length - exams, total: owned.length };
+}
 
 /** Remove eventos. Sessões de foco que apontavam para eles perdem o vínculo. */
 export function removeEvents(snapshot: DataSnapshot, ids: ReadonlySet<string>): DataSnapshot {
@@ -21,9 +34,10 @@ export function removeEvents(snapshot: DataSnapshot, ids: ReadonlySet<string>): 
 }
 
 /**
- * Exclui a matéria. Se houver eventos associados, `resolution` é obrigatória:
- * apagar os eventos ou movê-los para outra matéria existente. As sessões de foco
- * vinculadas à matéria seguem os eventos (movidas) ou perdem o vínculo (apagadas).
+ * Exclui a matéria **de vez**. Sem provas e tarefas ligadas, direto; com elas, `resolution` é
+ * obrigatória: desvinculá-las (ficam, sem matéria) ou excluí-las também (séries inteiras, com as
+ * exceções). Sessões de foco ligadas à matéria perdem o vínculo; as ligadas a uma prova apagada,
+ * também. Medalhas nunca são tocadas.
  */
 export function applySubjectDeletion(
   snapshot: DataSnapshot,
@@ -31,35 +45,27 @@ export function applySubjectDeletion(
   resolution?: SubjectDeletion,
 ): DataSnapshot {
   const owned = eventsOfSubject(snapshot, subjectId);
-  const subjects = snapshot.subjects.filter((s) => s.id !== subjectId);
-  const relinkSessions = (to: string | null): DataSnapshot['focusSessions'] =>
-    snapshot.focusSessions.map((s) => (s.subjectId === subjectId ? { ...s, subjectId: to } : s));
-
-  if (owned.length === 0) {
-    return { ...snapshot, subjects, focusSessions: relinkSessions(null) };
-  }
+  const unlinked: DataSnapshot = {
+    ...snapshot,
+    subjects: snapshot.subjects.filter((s) => s.id !== subjectId),
+    focusSessions: snapshot.focusSessions.map((s) =>
+      s.subjectId === subjectId ? { ...s, subjectId: null } : s,
+    ),
+  };
+  if (owned.length === 0) return unlinked;
   if (!resolution) {
-    throw new Error('A matéria tem eventos: escolha apagá-los ou movê-los para outra matéria.');
+    throw new Error(
+      'A matéria tem provas ou tarefas: escolha mantê-las sem matéria ou excluí-las.',
+    );
   }
   if (resolution.kind === 'delete-events') {
-    const removed = removeEvents({ ...snapshot, subjects }, new Set(owned.map((e) => e.id)));
-    return {
-      ...removed,
-      focusSessions: removed.focusSessions.map((s) =>
-        s.subjectId === subjectId ? { ...s, subjectId: null } : s,
-      ),
-    };
-  }
-  if (!subjects.some((s) => s.id === resolution.toSubjectId)) {
-    throw new Error('A matéria de destino não existe.');
+    return removeEvents(unlinked, new Set(owned.map((e) => e.id)));
   }
   return {
-    ...snapshot,
-    subjects,
-    events: snapshot.events.map((event) =>
-      event.subjectId === subjectId ? { ...event, subjectId: resolution.toSubjectId } : event,
+    ...unlinked,
+    events: unlinked.events.map((event) =>
+      event.subjectId === subjectId ? { ...event, subjectId: null } : event,
     ),
-    focusSessions: relinkSessions(resolution.toSubjectId),
   };
 }
 

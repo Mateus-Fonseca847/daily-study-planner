@@ -260,6 +260,7 @@
   --container-modal: var(--ds-modal-w);
   --container-panel: var(--ds-panel-w);
   --container-toast: var(--ds-toast-w);
+  --container-drag-ghost: var(--ds-drag-ghost-w);
   --container-content: var(--ds-page-max-w);
   --container-stats: var(--ds-stats-max-w);
   --container-crop: var(--ds-crop);
@@ -292,6 +293,19 @@
 /* Semana em tela estreita: a grade tem largura de rótulo + 7 colunas mínimas (rola na horizontal, ~3 dias por tela). */
 @utility week-min-narrow {
   min-width: calc(var(--ds-grid-label-w) + 7 * var(--ds-week-col-min-w));
+}
+
+/* Alvo do arraste de um chip (célula do Mês, dia do Mês compacto): fundo suave e anel por dentro. */
+/* Só o anel: tingir o fundo baixaria o contraste dos chips que já estão no dia. */
+@utility drop-target {
+  box-shadow: inset 0 0 0 var(--ds-drop-ring) var(--ds-color-accent-ink);
+}
+
+/* Enquanto um chip é arrastado: cursor de “agarrando” e nada de selecionar texto. */
+:root[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Sem o menu "copiar/pré-visualizar" do toque longo (usado para criar evento na grade). */

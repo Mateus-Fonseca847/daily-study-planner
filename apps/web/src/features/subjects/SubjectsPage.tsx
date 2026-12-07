@@ -4,15 +4,11 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SubjectDot } from '../../components/ui/SubjectDot';
-import { deleteSubjectWithUndo } from '../../lib/data/actions';
 import { useData } from '../../lib/data/app-store';
 import { useUi, openSubjectForm } from '../../lib/ui-store';
 
 function SubjectRow({ subject, eventCount }: { subject: Subject; eventCount: number }) {
-  const onDelete = () => {
-    if (eventCount === 0) deleteSubjectWithUndo(subject.id);
-    else useUi.getState().open({ kind: 'subject-delete', subject });
-  };
+  const onDelete = () => useUi.getState().open({ kind: 'subject-delete', subject });
   return (
     <li className="flex items-center justify-between gap-4 rounded-lg border-hair bg-surface px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -31,7 +27,12 @@ function SubjectRow({ subject, eventCount }: { subject: Subject; eventCount: num
         >
           <Pencil aria-hidden strokeWidth={1.5} className="size-icon-sm" />
         </Button>
-        <Button variant="tile" size="sm" aria-label={`Excluir ${subject.name}`} onClick={onDelete}>
+        <Button
+          variant="tile"
+          size="sm"
+          aria-label={`Excluir permanentemente ${subject.name}`}
+          onClick={onDelete}
+        >
           <Trash2 aria-hidden strokeWidth={1.5} className="size-icon-sm" />
         </Button>
       </div>

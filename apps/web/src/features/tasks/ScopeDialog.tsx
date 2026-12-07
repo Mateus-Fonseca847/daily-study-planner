@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn';
 import type { EditScope } from '../../lib/data/series';
 
 interface ScopeDialogProps {
-  mode: 'editar' | 'excluir';
+  mode: 'editar' | 'excluir' | 'mover';
   /** Data da ocorrência, já formatada (“segunda, 16/11”). */
   when: string;
   /** “Somente esta” fica indisponível quando a mudança não é pontual (tipo, matéria, repetição). */
@@ -20,6 +20,9 @@ const OPTIONS: { value: EditScope; label: string; hint: string }[] = [
   { value: 'todas', label: 'Todas', hint: 'A série inteira.' },
 ];
 
+const TITLE = { editar: 'Salvar alteração em…', excluir: 'Excluir…', mover: 'Mover…' } as const;
+const CONFIRM = { editar: 'Salvar', excluir: 'Excluir', mover: 'Mover' } as const;
+
 /** Pergunta o escopo de uma edição ou exclusão numa tarefa recorrente. */
 export function ScopeDialog({
   mode,
@@ -30,7 +33,7 @@ export function ScopeDialog({
 }: ScopeDialogProps) {
   const name = useId();
   const [scope, setScope] = useState<EditScope>(allowThis ? 'esta' : 'proximas');
-  const title = mode === 'editar' ? 'Salvar alteração em…' : 'Excluir…';
+  const title = TITLE[mode];
   return (
     <Modal
       title={title}
@@ -40,9 +43,7 @@ export function ScopeDialog({
           <Button variant="secondary" onClick={onClose}>
             Voltar
           </Button>
-          <Button onClick={() => onConfirm(scope)}>
-            {mode === 'editar' ? 'Salvar' : 'Excluir'}
-          </Button>
+          <Button onClick={() => onConfirm(scope)}>{CONFIRM[mode]}</Button>
         </>
       }
     >
@@ -66,6 +67,8 @@ export function ScopeDialog({
                 value={o.value}
                 checked={scope === o.value}
                 disabled={disabled}
+                // A opção marcada recebe o foco (“Somente esta”, por padrão).
+                data-autofocus={scope === o.value ? true : undefined}
                 onChange={() => setScope(o.value)}
                 className="mt-1 size-checkbox accent-accent-ink"
               />

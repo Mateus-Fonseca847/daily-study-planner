@@ -7,9 +7,10 @@ import {
   type Recurrence,
   type StudyEvent,
 } from '@daily/shared';
-import { shiftDay } from '../dates';
+import { addMinutes } from 'date-fns';
+import { daysBetween, fromLocalIso, minutesBetween, shiftDay, toLocalIso } from '../dates';
 import { buildOccurrence, indexExceptions } from '../recurrence/expand';
-import { occurrencesBetween, weekdayOf } from '../recurrence/engine';
+import { occurrencesBetween, occursOnDay, weekdayOf } from '../recurrence/engine';
 import type { Draft } from './repository';
 
 /** Escopo de uma edição ou exclusão numa série. */
@@ -287,3 +288,192 @@ export function setRecurrence(
 /** Exceção atual de uma ocorrência (para o painel). */
 export const exceptionOf = (snapshot: Pick<DataSnapshot, 'exceptions'>, id: string) =>
   indexExceptions(snapshot.exceptions).get(id);
+
+/** É o último dia do mês? */
+const isLastDayOfMonth = (key: string): boolean => shiftDay(key, 1).slice(8, 10) === '01';
+
+/**
+ * A regra deslocada `delta` dias (mover “esta e as próximas” ou “todas”): dias da semana andam
+ * junto, o dia do mês passa a ser o do novo dia (o “último dia” continua se cair no último) e a
+ * data final anda o mesmo tanto (o número de ocorrências não muda).
+ */
+export function shiftRule(
+  rule: Recurrence,
+  seriesAnchor: string,
+  delta: number,
+  movedTo: string,
+): Recurrence {
+  if (delta === 0) return rule;
+  const base = materialize(rule, seriesAnchor);
+  const next: Recurrence = { ...base };
+  if (base.freq === 'semanal' && base.weekdays) {
+    next.weekdays = [...new Set(base.weekdays.map((d) => (((d + delta) % 7) + 7) % 7))].sort(
+      (a, b) => a - b,
+    );
+  }
+  if (base.freq === 'mensal') {
+    next.monthDay =
+      base.monthDay === 'ultimo' && isLastDayOfMonth(movedTo)
+        ? 'ultimo'
+        : Number(movedTo.slice(8, 10));
+  }
+  if (rule.end.kind === 'em') next.end = { kind: 'em', date: shiftDay(rule.end.date, delta) };
+  return next;
+}
+
+/** Troca o dia de um ISO local (mantém o horário). */
+const withDay = (iso: string, delta: number): string =>
+  `${shiftDay(iso.slice(0, 10), delta)}${iso.slice(10)}`;
+
+/**
+ * Passa as exceções da série (a partir de `from`) para a série deslocada `delta` dias: cada uma
+ * vai para o novo dia se a regra nova ocorrer nele (senão some), com o horário pontual deslocado
+ * junto. A ocorrência movida (`moved`) perde o horário pontual: agora ele é o da série.
+ */
+function shiftExceptions(
+  exceptions: readonly OccurrenceException[],
+  seriesId: string,
+  from: string,
+  target: { id: string; anchor: string; rule: Recurrence },
+  delta: number,
+  moved: string,
+): OccurrenceException[] {
+  return exceptions.flatMap((ex) => {
+    if (ex.eventId !== seriesId || ex.originalDate < from) return [ex];
+    const date = shiftDay(ex.originalDate, delta);
+    if (!occursOnDay(target.rule, target.anchor, date)) return [];
+    const next: OccurrenceException = {
+      ...ex,
+      id: occurrenceId(target.id, date),
+      eventId: target.id,
+      originalDate: date,
+    };
+    if (ex.changes) {
+      const { start, end, ...rest } = ex.changes;
+      const changes: NonNullable<OccurrenceException['changes']> = { ...rest };
+      if (ex.originalDate !== moved) {
+        if (start) changes.start = withDay(start, delta);
+        if (end) changes.end = withDay(end, delta);
+      }
+      if (Object.keys(changes).length > 0) next.changes = changes;
+      else delete next.changes;
+    }
+    return isEmpty(next) ? [] : [next];
+  });
+}
+
+/**
+ * Move um compromisso para `start`/`end` (arrastar ou “Mover para…”). Num avulso, muda as datas.
+ * Numa ocorrência de série, com o escopo:
+ * - `esta`: exceção `alterada` com o novo horário (o id `serie@dataOriginal` não muda); voltar ao
+ *   lugar original tira o horário pontual;
+ * - `proximas`: a série termina na véspera e nasce outra a partir do novo dia, com a regra
+ *   deslocada (e o “após N” restante); as exceções seguintes vão junto;
+ * - `todas`: a série inteira (âncora, regra e exceções) anda o mesmo tanto.
+ */
+export function moveEvent(
+  snapshot: DataSnapshot,
+  id: string,
+  scope: EditScope,
+  range: { start: string; end: string },
+  newId: () => string,
+  createdAt: string,
+): DataSnapshot {
+  const found = seriesOf(snapshot, id);
+  if (!found) {
+    if (!snapshot.events.some((e) => e.id === id)) return snapshot;
+    return {
+      ...snapshot,
+      events: snapshot.events.map((e) =>
+        e.id === id ? { ...e, start: range.start, end: range.end } : e,
+      ),
+    };
+  }
+  const { series, date } = found;
+  const anchor = series.start.slice(0, 10);
+  const movedTo = range.start.slice(0, 10);
+  const delta = daysBetween(date, movedTo);
+  const time = (iso: string) => iso.slice(11);
+
+  if (scope === 'esta') {
+    const base = buildOccurrence(series, date)!;
+    return upsertException(snapshot, series.id, date, (ex) => {
+      const { start: _s, end: _e, ...rest } = ex.changes ?? {};
+      void _s;
+      void _e;
+      const changes: NonNullable<OccurrenceException['changes']> = { ...rest };
+      if (range.start !== base.start || range.end !== base.end) {
+        changes.start = range.start;
+        changes.end = range.end;
+      }
+      const next: OccurrenceException = { ...ex, kind: 'alterada', changes };
+      if (Object.keys(changes).length === 0) delete next.changes;
+      return next;
+    });
+  }
+
+  if (scope === 'todas' || date === anchor) {
+    const newAnchor = shiftDay(anchor, delta);
+    const rule = shiftRule(series.recurrence, anchor, delta, movedTo);
+    const minutes = minutesBetween(series.start, series.end);
+    const startIso = `${newAnchor}T${time(range.start)}`;
+    const updated: StudyEvent = {
+      ...series,
+      start: startIso,
+      end: toLocalIso(addMinutes(fromLocalIso(startIso), minutes)),
+      recurrence: rule,
+    };
+    return {
+      ...snapshot,
+      events: snapshot.events.map((e) => (e.id === series.id ? updated : e)),
+      exceptions: shiftExceptions(
+        snapshot.exceptions,
+        series.id,
+        '0000-01-01',
+        { id: series.id, anchor: newAnchor, rule },
+        delta,
+        date,
+      ),
+    };
+  }
+
+  // “Esta e as próximas”.
+  const index = indexOf(series, date);
+  const shifted = shiftRule(series.recurrence, anchor, delta, movedTo);
+  const rule: Recurrence =
+    series.recurrence.end.kind === 'apos'
+      ? {
+          ...shifted,
+          end: { kind: 'apos', count: Math.max(1, series.recurrence.end.count - index) },
+        }
+      : shifted;
+  const ended: StudyEvent = {
+    ...series,
+    recurrence: {
+      ...materialize(series.recurrence, anchor),
+      end: { kind: 'em', date: shiftDay(date, -1) },
+    },
+  };
+  const nextId = newId();
+  const next: StudyEvent = {
+    ...series,
+    id: nextId,
+    status: 'pendente',
+    createdAt,
+    start: range.start,
+    end: range.end,
+    recurrence: rule,
+  };
+  return {
+    ...snapshot,
+    events: snapshot.events.flatMap((e) => (e.id === series.id ? [ended, next] : [e])),
+    exceptions: shiftExceptions(
+      snapshot.exceptions,
+      series.id,
+      date,
+      { id: nextId, anchor: movedTo, rule },
+      delta,
+      date,
+    ),
+  };
+}

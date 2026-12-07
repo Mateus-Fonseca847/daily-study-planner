@@ -426,6 +426,13 @@
   --ds-vv-h: 100dvh;
   --ds-vv-top: 0px;
   --ds-text-input-touch: 1rem;
+
+  /* Calendário: arrastar chips e deslizar entre períodos (Prompt 17). */
+  --ds-drop-ring: 2px;
+  --ds-drag-ghost-w: 13rem;
+  --ds-slide-distance: 1.5rem;
+  --ds-slide-duration: 180ms;
+  --ds-fade-duration: 120ms;
 }
 
 /*
