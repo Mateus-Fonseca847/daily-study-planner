@@ -9,6 +9,7 @@ import {
   Clock3,
   Copy,
   Library,
+  BellRing,
   MoreHorizontal,
   NotebookPen,
   Repeat2,
@@ -36,6 +37,7 @@ import {
 import { changesSeriesFields, type EditScope } from '../../lib/data/series';
 import { findView } from '../../lib/recurrence/expand';
 import { formatPreviewDate } from '../../lib/recurrence/presets';
+import { isAllDay } from '../../lib/reminders/plan';
 import { useData } from '../../lib/data/app-store';
 import { moveSubtask } from '../../lib/data/subtasks';
 import { toLocalIso } from '../../lib/dates';
@@ -53,6 +55,7 @@ import {
 import { deleteSummary } from '../../lib/tasks/delete-text';
 import { openMoveTo } from '../../lib/tasks/move-store';
 import { CompleteButton } from './CompleteButton';
+import { ReminderChips } from './ReminderChips';
 import { RepeatDialog } from './RepeatDialog';
 import { RepeatPicker } from './RepeatPicker';
 import { ScopeDialog } from './ScopeDialog';
@@ -155,7 +158,14 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
     if (buffered) return true;
     // Na edição, status e subtarefas vêm do compromisso vivo (mudam por ações próprias).
     if (event) {
-      store.updateEvent({ ...draft, status: event.status, subtasks: event.subtasks, id: event.id });
+      store.updateEvent({
+        ...draft,
+        // Tirar o último lembrete precisa chegar ao repositório (a gravação mescla os campos).
+        ...(draft.reminders || series?.reminders ? { reminders: draft.reminders ?? [] } : {}),
+        status: event.status,
+        subtasks: event.subtasks,
+        id: event.id,
+      });
     } else store.createEvent(draft);
     return true;
   };
@@ -481,6 +491,14 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
               />
             </MetaRow>
           )}
+
+          <MetaRow icon={BellRing} label="Lembrete">
+            <ReminderChips
+              value={values.reminders}
+              allDay={isAllDay(`${values.date}T${values.startTime}`)}
+              onChange={(next) => change('reminders', next)}
+            />
+          </MetaRow>
 
           {liveSubtasks.length > 0 && (
             <MetaRow icon={BarChart3} label="Progresso">

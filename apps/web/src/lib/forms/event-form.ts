@@ -4,6 +4,7 @@ import {
   DEFAULT_EVENT_TYPE,
   EVENT_TYPES,
   studyEventSchema,
+  type EventReminder,
   type EventStatus,
   type EventType,
   type StudyEvent,
@@ -41,6 +42,8 @@ export interface EventFormValues {
   subtasks: SubtaskRow[];
   /** Repetição (só Tarefa e Especial); `null` = não repete. */
   recurrence: Recurrence | null;
+  /** Lembretes push (até 3; valem para a série inteira). */
+  reminders: EventReminder[];
 }
 
 export type EventFormField = keyof EventFormValues;
@@ -82,6 +85,7 @@ export function initialEventValues(
       notes: event.notes,
       subtasks: sortedSubtasks(event.subtasks).map(({ id, title, done }) => ({ id, title, done })),
       recurrence: event.recurrence ?? null,
+      reminders: event.reminders ?? [],
     };
   }
   const type = init.type ?? DEFAULT_EVENT_TYPE;
@@ -98,6 +102,7 @@ export function initialEventValues(
     notes: '',
     subtasks: [],
     recurrence: null,
+    reminders: [],
   };
 }
 
@@ -188,6 +193,7 @@ export function validateEventForm(
     subtasks,
     createdAt,
     ...(values.recurrence && v.type !== 'prova' ? { recurrence: values.recurrence } : {}),
+    ...(values.reminders.length > 0 ? { reminders: values.reminders } : {}),
   };
 
   // Rede de segurança: o schema do domínio é a palavra final.

@@ -3,6 +3,7 @@ import type {
   Habit,
   HabitColor,
   HabitIcon,
+  HabitReminder,
   HabitRule,
   HabitSource,
   HabitTime,
@@ -31,6 +32,8 @@ export interface HabitDraft {
   /** Início; hoje quando ausente. */
   since?: string;
   endsOn: string | null;
+  /** Lembrete (v7); ausente = nenhum. */
+  reminder?: HabitReminder | undefined;
 }
 
 /** Campos editáveis depois de criado (tipo e fonte ficam fixos). */
@@ -43,6 +46,8 @@ export interface HabitEdit {
   repeat?: Repeat;
   target?: number | null;
   time?: HabitTime | null;
+  /** Lembrete: muda direto (não é regra; o histórico não depende dele). `null` = nenhum. */
+  reminder?: HabitReminder | null;
 }
 
 export function newHabit(draft: HabitDraft, now: Date, order: number): Draft<Habit> {
@@ -65,6 +70,7 @@ export function newHabit(draft: HabitDraft, now: Date, order: number): Draft<Hab
     archivedAt: null,
     endsOn: draft.endsOn,
     order,
+    ...(draft.reminder ? { reminder: draft.reminder } : {}),
   };
 }
 
@@ -87,6 +93,7 @@ export function applyHabitEdit(habit: Habit, edit: HabitEdit, today: string): Pa
   if (edit.color !== undefined) patch.color = edit.color;
   if (edit.unit !== undefined) patch.unit = habit.type === 'check' ? '' : edit.unit;
   if (edit.endsOn !== undefined) patch.endsOn = edit.endsOn;
+  if (edit.reminder !== undefined) patch.reminder = edit.reminder ?? undefined;
 
   const rulePart =
     edit.repeat !== undefined || edit.target !== undefined || edit.time !== undefined;

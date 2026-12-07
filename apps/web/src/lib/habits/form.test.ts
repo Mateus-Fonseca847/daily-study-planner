@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { habitSchema } from '@daily/shared';
-import { newHabit } from './edit';
+import { applyHabitEdit, newHabit } from './edit';
 import { applySource, editFromForm, emptyForm, formFromHabit, validateForm } from './form';
 import { habitSuggestions } from './suggestions';
 
@@ -101,5 +101,30 @@ describe('formulário de hábito', () => {
     expect(same.ok && editFromForm(habit, same.draft, TODAY).changesRule).toBe(false);
     const changed = validateForm({ ...form, days: [1, 3] });
     expect(changed.ok && editFromForm(habit, changed.draft, TODAY).changesRule).toBe(true);
+  });
+  it('lembrete: ligar, validar, desligar guardando o horário e não virar regra', () => {
+    const base = { ...emptyForm(TODAY), name: 'Ler' };
+    expect(errorsOf({ ...base, reminderOn: true, reminderTime: '' }).reminderTime).toBeDefined();
+
+    const created = validateForm({ ...base, reminderOn: true, reminderTime: '21:30' });
+    expect(created.ok && created.draft.reminder).toEqual({ time: '21:30', enabled: true });
+    const off = validateForm(base);
+    expect(off.ok && off.draft.reminder).toBeUndefined();
+
+    const habit = habitSchema.parse({
+      ...newHabit(
+        { ...(created.ok ? created.draft : base), name: 'Ler' } as never,
+        new Date(2026, 9, 1),
+        0,
+      ),
+      id: 'h',
+    });
+    const form = formFromHabit(habit, TODAY);
+    expect(form).toMatchObject({ reminderOn: true, reminderTime: '21:30', reminderKept: true });
+    const disabled = validateForm({ ...form, reminderOn: false });
+    expect(disabled.ok && disabled.draft.reminder).toEqual({ time: '21:30', enabled: false });
+    const edit = disabled.ok ? editFromForm(habit, disabled.draft, TODAY) : null;
+    expect(edit?.changesRule).toBe(false);
+    expect(applyHabitEdit(habit, { reminder: null }, TODAY).reminder).toBeUndefined();
   });
 });
