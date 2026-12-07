@@ -8,7 +8,7 @@ const env = (patch: Partial<PushEnvironment> = {}): PushEnvironment => ({
   hasServiceWorker: true,
   hasPushManager: true,
   hasNotification: true,
-  platform: 'desktop',
+  platform: 'desktop-chromium',
   standalone: false,
   ...patch,
 });
