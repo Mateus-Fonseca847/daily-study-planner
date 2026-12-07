@@ -76,7 +76,7 @@ test.describe('Anel de foco dentro de painéis, modais e popovers', () => {
     await page.goto('/habitos');
     await page.getByRole('button', { name: 'Editar Leitura' }).focus();
     await page.keyboard.press('Enter');
-    const edit = page.getByRole('dialog', { name: /Editar hábito/ });
+    const edit = page.getByRole('dialog', { name: 'Leitura' });
     expect((await expectRingsInsideDialog(page, edit, 6)).length).toBeGreaterThanOrEqual(3);
   });
 });

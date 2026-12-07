@@ -111,7 +111,8 @@ export function HabitBoard({ habits, all, ctx, now, date, cupMl }: HabitBoardPro
       {layout && (
         <button
           type="button"
-          onClick={() => openHabitForm()}
+          data-expand-origin
+          onClick={(e) => openHabitForm(undefined, e.currentTarget)}
           className="flex flex-col items-center justify-center gap-2 rounded-card-sm border-hair border-dashed text-md text-soft hover:text-fg"
         >
           <Plus aria-hidden strokeWidth={1.5} className="size-icon" />

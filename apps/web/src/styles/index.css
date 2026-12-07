@@ -142,6 +142,7 @@
   --radius-heat: var(--ds-heat-radius);
   --radius-board-heat: var(--ds-board-heat-radius);
   --radius-card: var(--ds-radius-card);
+  --radius-habit-screen: var(--ds-habit-screen-radius);
   --radius-card-sm: var(--ds-radius-card-sm);
   --radius-full: var(--ds-radius-full);
 
@@ -265,6 +266,7 @@
   --container-focus-notice: var(--ds-focus-notice-w);
   --container-modal: var(--ds-modal-w);
   --container-panel: var(--ds-panel-w);
+  --container-habit-screen: var(--ds-habit-screen-w);
   --container-toast: var(--ds-toast-w);
   --container-drag-ghost: var(--ds-drag-ghost-w);
   --container-content: var(--ds-page-max-w);
@@ -726,4 +728,19 @@
   select {
     min-height: var(--ds-touch);
   }
+}
+
+/* Círculo multicolorido que abre a paleta completa (só tokens da paleta, nos dois temas). */
+@utility palette-wheel {
+  background: conic-gradient(
+    var(--ds-habit-vermelho),
+    var(--ds-habit-laranja),
+    var(--ds-habit-amarelo),
+    var(--ds-habit-lima),
+    var(--ds-habit-verde),
+    var(--ds-habit-ciano),
+    var(--ds-habit-azul),
+    var(--ds-habit-fucsia),
+    var(--ds-habit-vermelho)
+  );
 }
