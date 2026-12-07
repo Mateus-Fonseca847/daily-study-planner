@@ -327,7 +327,45 @@ const DESKTOP_STATES = [
       await p.getByRole('radio', { name: 'Em andamento' }).click();
     },
   ],
+  // Prompt 18: lixeira do painel, confirmações de exclusão e o alvo do arrastar.
+  [
+    '/calendario?visao=mes&data=2026-10-29&fixture=views#painel-lixeira',
+    async (p) => p.locator('[data-chip] button').first().click(),
+  ],
+  [
+    '/provas?fixture=views#excluir-prova',
+    async (p) =>
+      p
+        .getByRole('button', { name: /^Excluir permanentemente/ })
+        .first()
+        .click(),
+  ],
+  ['/materias?fixture=views#excluir-materia', excluirMateria],
+  [
+    '/calendario?visao=mes&data=2026-10-29&fixture=views#arrastar',
+    async (p) => {
+      const box = await p.locator('[data-chip]').first().boundingBox();
+      // Alvo com chips; o ponteiro fica no canto de baixo do dia, para o fantasma (que segue o
+      // ponteiro) não cobrir texto medido.
+      const target = await p.locator('[data-drop-date="2026-10-01"]').boundingBox();
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(box.x + box.width / 2 + 12, box.y + box.height / 2 + 4, { steps: 3 });
+      await p.mouse.move(target.x + 6, target.y + target.height - 64, { steps: 6 });
+    },
+  ],
 ];
+/** Diálogo da matéria com “excluir também” e a confirmação marcados (o estado mais carregado). */
+async function excluirMateria(p) {
+  await p
+    .getByRole('button', { name: /^Excluir permanentemente/ })
+    .first()
+    .click();
+  const also = p.getByRole('radio', { name: /^Excluir também/ });
+  if ((await also.count()) === 0) return;
+  await also.check();
+  await p.getByRole('checkbox', { name: /^Entendo que/ }).check();
+}
 const PHONE_STATES = [
   [
     '/perfil?fixture=stats#medalha',
@@ -342,6 +380,7 @@ const PHONE_STATES = [
     async (p) => p.getByRole('button', { name: 'Criar', exact: true }).tap(),
   ],
   ['/habitos?fixture=habits#dia', async (p) => p.locator('[data-date="2026-11-09"]').first().tap()],
+  ['/materias?fixture=views#excluir-materia', excluirMateria],
 ];
 const PAGES = [
   '/perfil?fixture=stats',
