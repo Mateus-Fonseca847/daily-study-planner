@@ -22,8 +22,13 @@ async function newHabit(page: Page, name: string, color: string) {
   await page.getByRole('button', { name: 'Novo hábito' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Novo hábito' });
   await dialog.getByLabel('Nome', { exact: true }).fill(name);
+  // A paleta completa abre pelo círculo multicolorido; a escolhida passa a aparecer na fileira.
+  await dialog.getByRole('button', { name: 'Todas as cores' }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Todas as cores' })
+    .getByRole('radio', { name: color, exact: true })
+    .click();
   const picker = dialog.getByRole('radiogroup', { name: 'Cor do hábito' });
-  await picker.getByRole('radio', { name: color, exact: true }).click();
   await expect(picker.getByRole('radio', { name: color, exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -96,7 +101,7 @@ test.describe('paleta completa de cores', () => {
       .getByRole('button', { name: /^Ações de / })
       .click();
     await page.getByRole('menuitem', { name: 'Editar' }).click();
-    const edit = page.getByRole('dialog', { name: /Editar hábito/ });
+    const edit = page.getByRole('dialog', { name: 'Antigo' });
     // Petróleo saiu do seletor: continua valendo no hábito, só não aparece marcado.
     await expect(
       edit.getByRole('radiogroup', { name: 'Cor do hábito' }).getByRole('radio', { checked: true }),
@@ -107,7 +112,7 @@ test.describe('paleta completa de cores', () => {
       .getByRole('button', { name: /^Ações de / })
       .click();
     await page.getByRole('menuitem', { name: 'Editar' }).click();
-    const editFuture = page.getByRole('dialog', { name: /Editar hábito/ });
+    const editFuture = page.getByRole('dialog', { name: 'Futuro' });
     await expect(
       editFuture
         .getByRole('radiogroup', { name: 'Cor do hábito' })
@@ -147,7 +152,11 @@ test.describe('paleta completa de cores', () => {
         expect(overflow).toBeLessThanOrEqual(0);
         const swatch = await picker.getByRole('radio', { name: 'Vermelho' }).boundingBox();
         expect(swatch!.width).toBeGreaterThanOrEqual(44);
-        await expect(picker.getByRole('radio')).toHaveCount(8);
+        await expect(picker.getByRole('radio')).toHaveCount(5);
+        await dialog.getByRole('button', { name: 'Todas as cores' }).click();
+        const all = page.getByRole('radiogroup', { name: 'Todas as cores' });
+        await expect(all.getByRole('radio')).toHaveCount(8);
+        await page.keyboard.press('Escape');
         const save = await dialog.getByRole('button', { name: 'Criar hábito' }).boundingBox();
         expect(save!.y + save!.height).toBeLessThanOrEqual(view.height + 0.5);
       });

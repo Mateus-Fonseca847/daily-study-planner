@@ -271,6 +271,6 @@ test.describe('Hábitos', () => {
     await expect(check).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Editar Musculação' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog', { name: /Editar hábito/ })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Musculação' })).toBeVisible();
   });
 });
