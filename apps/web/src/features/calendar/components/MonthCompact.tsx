@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { format, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CalendarDays, Plus } from 'lucide-react';
@@ -7,7 +7,6 @@ import { Button } from '../../../components/ui/Button';
 import { CalendarChip } from './CalendarChip';
 import { useCalendarDrag } from '../lib/drag-store';
 import { cn } from '../../../lib/cn';
-import { useSwipe } from '../../../lib/responsive/use-swipe';
 import { compactDayMarks, dayAgenda, dayCellLabel } from '../lib/compact';
 import { buildMonthGrid, groupEventsByDay } from '../lib/month-grid';
 
@@ -31,8 +30,6 @@ interface MonthCompactProps {
   onCreate: (dayKey: string) => void;
   /** Abre a visão Dia na data escolhida. */
   onOpenDay: (dayKey: string) => void;
-  /** Deslizar muda o mês (1 = próximo, −1 = anterior). */
-  onStep: (direction: 1 | -1) => void;
 }
 
 /**
@@ -47,7 +44,6 @@ export function MonthCompact({
   onSelect,
   onCreate,
   onOpenDay,
-  onStep,
 }: MonthCompactProps) {
   const weeks = buildMonthGrid(month);
   const byDay = groupEventsByDay(events);
@@ -61,13 +57,11 @@ export function MonthCompact({
   const agenda = dayAgenda(byDay.get(selectedDay) ?? []);
   const selectedDate = new Date(`${selectedDay}T00:00:00`);
 
-  const rootRef = useRef<HTMLDivElement>(null);
-  useSwipe(rootRef, { enabled: true, onSwipe: (dir) => onStep(dir === 'left' ? 1 : -1) });
   // Arrastando um chip da agenda: o dia sob o dedo é o alvo.
   const dropDate = useCalendarDrag((s) => s.target?.date);
 
   return (
-    <div ref={rootRef} data-drag-scroll className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
+    <div data-drag-scroll className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
       <div role="grid" aria-label="Calendário mensal" data-drag-edge className="px-2 pt-2">
         <div role="row" className="grid grid-cols-7">
           {WEEKDAY_INITIALS.map((initial, i) => (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { parseISO } from 'date-fns';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarPlus, ListTodo } from 'lucide-react';
@@ -22,6 +22,8 @@ import { YearView } from './components/YearView';
 import { useCalendarShortcuts } from './lib/use-calendar-shortcuts';
 import { CalendarDragContext, type CalendarDragApi } from './lib/drag-store';
 import { DragGhost } from './components/DragGhost';
+import { useSwipe } from '../../lib/responsive/use-swipe';
+import { playPeriodTransition } from './lib/period-transition';
 import {
   buildCalendarSearch,
   parseCalendarSearch,
@@ -80,6 +82,24 @@ export function CalendarPage() {
     stepRef.current = step;
   }, [step]);
   const dragApi = useMemo<CalendarDragApi>(() => ({ step: (dir) => stepRef.current(dir) }), []);
+
+  // Deslizar (dedo ou mouse) e rolar para os lados no trackpad trocam de período, com transição.
+  const periodRef = useRef<HTMLDivElement>(null);
+  const slide = useRef<1 | -1 | 0>(0);
+  useSwipe(periodRef, {
+    enabled: true,
+    mouse: true,
+    wheel: true,
+    onSwipe: (dir) => {
+      slide.current = dir === 'left' ? 1 : -1;
+      step(slide.current);
+    },
+  });
+  useLayoutEffect(() => {
+    if (slide.current === 0 || !periodRef.current) return;
+    playPeriodTransition(periodRef.current, slide.current);
+    slide.current = 0;
+  }, [date]);
   useCalendarShortcuts({
     onStep: step,
     onToday: goToday,
@@ -114,47 +134,51 @@ export function CalendarPage() {
           </EmptyState>
         </div>
       )}
-      {view === 'mes' && (
-        <MonthGrid
-          month={month}
-          events={events}
-          today={today}
-          selectedId={openId ?? null}
-          onSelect={select}
-          onCreate={(day) => openEventForm({ date: day })}
-          onOpenDay={(day) => go({ view: 'dia', date: day })}
-          onStep={step}
-        />
-      )}
-      {view === 'semana' && (
-        <WeekView
-          date={date}
-          events={events}
-          selectedId={openId ?? null}
-          onSelect={select}
-          onCreateAt={(day, time) => openEventForm({ type: 'tarefa', date: day, time })}
-          onCreateDay={(day) => openEventForm({ date: day })}
-        />
-      )}
-      {view === 'dia' && (
-        <DayView
-          date={date}
-          events={events}
-          selectedId={openId ?? null}
-          onSelect={select}
-          onCreateAt={(day, time) => openEventForm({ type: 'tarefa', date: day, time })}
-          onStep={step}
-        />
-      )}
-      {view === 'ano' && (
-        <YearView
-          date={date}
-          today={todayKey}
-          events={events}
-          onOpenDay={(day) => go({ view: 'dia', date: day })}
-          onOpenMonth={(day) => go({ view: 'mes', date: day })}
-        />
-      )}
+      <div
+        ref={periodRef}
+        data-period
+        className="flex min-h-0 min-w-0 flex-1 touch-pan-y flex-col select-none"
+      >
+        {view === 'mes' && (
+          <MonthGrid
+            month={month}
+            events={events}
+            today={today}
+            selectedId={openId ?? null}
+            onSelect={select}
+            onCreate={(day) => openEventForm({ date: day })}
+            onOpenDay={(day) => go({ view: 'dia', date: day })}
+          />
+        )}
+        {view === 'semana' && (
+          <WeekView
+            date={date}
+            events={events}
+            selectedId={openId ?? null}
+            onSelect={select}
+            onCreateAt={(day, time) => openEventForm({ type: 'tarefa', date: day, time })}
+            onCreateDay={(day) => openEventForm({ date: day })}
+          />
+        )}
+        {view === 'dia' && (
+          <DayView
+            date={date}
+            events={events}
+            selectedId={openId ?? null}
+            onSelect={select}
+            onCreateAt={(day, time) => openEventForm({ type: 'tarefa', date: day, time })}
+          />
+        )}
+        {view === 'ano' && (
+          <YearView
+            date={date}
+            today={todayKey}
+            events={events}
+            onOpenDay={(day) => go({ view: 'dia', date: day })}
+            onOpenMonth={(day) => go({ view: 'mes', date: day })}
+          />
+        )}
+      </div>
       <DragGhost />
     </CalendarDragContext>
   );

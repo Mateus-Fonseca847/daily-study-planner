@@ -13,6 +13,8 @@ export const SWIPE_FLICK_MIN_DISTANCE_PX = 24;
 export const SWIPE_DOMINANCE = 1.6;
 /** Duração máxima (ms) de um deslize; mais longo que isso é segurar, não deslizar. */
 export const SWIPE_MAX_MS = 600;
+/** Com o mouse o arrasto costuma ser mais lento: o limite é maior. */
+export const SWIPE_MOUSE_MAX_MS = 1200;
 /** Distância (px) em que o gesto ainda pode virar rolagem e não deve ser tratado. */
 export const GESTURE_SLOP_PX = 10;
 
@@ -29,10 +31,13 @@ interface Delta {
  * Deslize horizontal: o dedo foi mais para os lados que para cima/baixo e passou da distância (ou
  * foi um "flick" rápido). `left` = dedo para a esquerda (avança), `right` = para a direita (volta).
  */
-export function swipeDirection({ dx, dy, dtMs }: Delta): SwipeDirection {
+export function swipeDirection(
+  { dx, dy, dtMs }: Delta,
+  maxMs: number = SWIPE_MAX_MS,
+): SwipeDirection {
   const ax = Math.abs(dx);
   const ay = Math.abs(dy);
-  if (dtMs > SWIPE_MAX_MS) return null;
+  if (dtMs > maxMs) return null;
   if (ax < SWIPE_FLICK_MIN_DISTANCE_PX) return null;
   if (ax < ay * SWIPE_DOMINANCE) return null;
   const velocity = ax / Math.max(dtMs, 1);
@@ -114,4 +119,39 @@ export function autoScrollStep(pos: number, start: number, end: number): number 
   if (pos < start + AUTOSCROLL_ZONE_PX) return -ramp(pos - start);
   if (pos > end - AUTOSCROLL_ZONE_PX) return ramp(end - pos);
   return 0;
+}
+
+/* Rolagem horizontal do trackpad troca de período (Parte 3 do Prompt 17). */
+
+/** Deslocamento horizontal acumulado (px) que troca de período. */
+export const WHEEL_SWIPE_PX = 80;
+/** Pausa (ms) sem rolagem que encerra o gesto (só então outro pode trocar de novo). */
+export const WHEEL_QUIET_MS = 250;
+
+export interface WheelState {
+  /** Horizontal acumulado no gesto atual. */
+  acc: number;
+  /** Último evento (ms). */
+  lastT: number;
+  /** O gesto atual já trocou de período (o resto dele é ignorado). */
+  fired: boolean;
+}
+
+export const WHEEL_IDLE: WheelState = { acc: 0, lastT: Number.NEGATIVE_INFINITY, fired: false };
+
+/**
+ * Um evento de rolagem do trackpad: só o horizontal predominante conta; troca de período uma vez
+ * por gesto (o “debounce” é a pausa de {@link WHEEL_QUIET_MS}), para não pular vários de uma vez.
+ * `fire` = 1 (dedos para a esquerda, `deltaX > 0`: próximo), −1 (anterior) ou 0.
+ */
+export function wheelStep(
+  state: WheelState,
+  { dx, dy, t }: { dx: number; dy: number; t: number },
+): { state: WheelState; fire: -1 | 0 | 1 } {
+  const fresh = t - state.lastT > WHEEL_QUIET_MS;
+  const base: WheelState = fresh ? { ...WHEEL_IDLE, lastT: t } : { ...state, lastT: t };
+  if (Math.abs(dx) <= Math.abs(dy) * SWIPE_DOMINANCE || base.fired) return { state: base, fire: 0 };
+  const acc = base.acc + dx;
+  if (Math.abs(acc) < WHEEL_SWIPE_PX) return { state: { ...base, acc }, fire: 0 };
+  return { state: { acc: 0, lastT: t, fired: true }, fire: acc > 0 ? 1 : -1 };
 }

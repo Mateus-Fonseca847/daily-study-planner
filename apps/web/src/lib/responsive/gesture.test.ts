@@ -7,6 +7,9 @@ import {
   isHorizontalIntent,
   shouldCloseSheet,
   swipeDirection,
+  SWIPE_MOUSE_MAX_MS,
+  WHEEL_IDLE,
+  wheelStep,
 } from './gesture';
 
 describe('swipeDirection', () => {
@@ -29,6 +32,11 @@ describe('swipeDirection', () => {
 
   it('gesto longo demais é segurar, não deslizar', () => {
     expect(swipeDirection({ dx: -200, dy: 0, dtMs: 900 })).toBeNull();
+  });
+
+  it('com o mouse o limite de tempo é maior', () => {
+    expect(swipeDirection({ dx: -200, dy: 0, dtMs: 900 }, SWIPE_MOUSE_MAX_MS)).toBe('left');
+    expect(swipeDirection({ dx: -200, dy: 0, dtMs: 1300 }, SWIPE_MOUSE_MAX_MS)).toBeNull();
   });
 
   it('gesto mais vertical que horizontal é rolagem', () => {
@@ -101,5 +109,58 @@ describe('arrastar chips', () => {
 
   it('área pequena demais não rola sozinha', () => {
     expect(autoScrollStep(2, 0, 100)).toBe(0);
+  });
+});
+
+describe('trackpad (rolagem horizontal)', () => {
+  const run = (events: { dx: number; dy?: number; t: number }[]) => {
+    let state = WHEEL_IDLE;
+    const fired: number[] = [];
+    for (const e of events) {
+      const out = wheelStep(state, { dx: e.dx, dy: e.dy ?? 0, t: e.t });
+      state = out.state;
+      if (out.fire) fired.push(out.fire);
+    }
+    return fired;
+  };
+
+  it('acumula até o limiar e troca uma vez por gesto', () => {
+    expect(
+      run([
+        { dx: 30, t: 0 },
+        { dx: 30, t: 16 },
+        { dx: 30, t: 32 },
+        { dx: 60, t: 48 },
+      ]),
+    ).toEqual([1]);
+  });
+
+  it('para a direita volta', () => {
+    expect(
+      run([
+        { dx: -50, t: 0 },
+        { dx: -50, t: 16 },
+      ]),
+    ).toEqual([-1]);
+  });
+
+  it('a inércia do mesmo gesto não pula outro período; uma pausa libera', () => {
+    expect(
+      run([
+        { dx: 90, t: 0 },
+        { dx: 90, t: 100 },
+        { dx: 90, t: 200 },
+        { dx: 90, t: 600 },
+      ]),
+    ).toEqual([1, 1]);
+  });
+
+  it('rolagem vertical (ou diagonal) não troca', () => {
+    expect(
+      run([
+        { dx: 40, dy: 100, t: 0 },
+        { dx: 50, dy: 90, t: 16 },
+      ]),
+    ).toEqual([]);
   });
 });

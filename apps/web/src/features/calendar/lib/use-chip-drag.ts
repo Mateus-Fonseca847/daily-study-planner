@@ -8,6 +8,7 @@ import {
   exceedsDragStart,
   exceedsLongPressMove,
 } from '../../../lib/responsive/gesture';
+import { swallowNextClick } from '../../../lib/responsive/swallow-click';
 import { minutesAtPointer, wallMinutes, type DropTarget } from '../../../lib/tasks/move';
 import { requestMove } from '../../../lib/tasks/move-store';
 import { CalendarDragContext, useCalendarDrag, type CalendarDragApi } from './drag-store';
@@ -28,23 +29,6 @@ function targetAt(x: number, y: number, grabOffsetPx: number): DropTarget | null
     date,
     minutes: minutesAtPointer(y, rect, { startHour, hours }, grabOffsetPx),
   };
-}
-
-/** Engole o clique que o navegador dispara depois de soltar (não abre o painel nem cria). */
-function swallowNextClick() {
-  const stop = () => {
-    window.removeEventListener('click', swallow, true);
-    window.removeEventListener('pointerdown', stop, true);
-  };
-  const swallow = (e: MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    stop();
-  };
-  window.addEventListener('click', swallow, true);
-  // Se o navegador não disparar o clique, o próximo toque não pode ser engolido.
-  window.addEventListener('pointerdown', stop, true);
-  window.setTimeout(stop, 400);
 }
 
 /**
