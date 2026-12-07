@@ -13,6 +13,7 @@ import type { PlacedItem } from '../lib/grid-items';
 import { itemTime } from './TimeGrid';
 import { ChipComplete } from '../../tasks/ChipComplete';
 import { blockChipSize, statusSuffix } from '../../../lib/tasks/complete-control';
+import { useChipDrag, useIsDragging } from '../lib/use-chip-drag';
 
 interface EventBlockProps {
   item: Extract<PlacedItem, { kind: 'event' }>;
@@ -33,13 +34,18 @@ export function EventBlock({ item, selected, onSelect }: EventBlockProps) {
   const lines = phone ? Math.min(blockLines(item), 2) : blockLines(item);
   const time = itemTime(item);
   const finished = event.status === 'concluido' || event.status === 'cancelado';
+  const drag = useChipDrag(event);
+  const dragging = useIsDragging(event.id);
   return (
     <div
+      data-chip
+      data-drag-block="grid"
       className={cn(
-        'group/chip relative flex size-full min-w-0 items-start overflow-hidden rounded-sm border-l-stripe transition-[filter] hover:brightness-125',
+        'group/chip no-callout relative flex size-full min-w-0 items-start overflow-hidden rounded-sm border-l-stripe transition-[filter] hover:brightness-125 coarse:select-none',
         style.chip,
         finished && 'opacity-done',
         selected && 'brightness-150',
+        dragging && 'opacity-dimmed',
       )}
     >
       <button
@@ -49,6 +55,7 @@ export function EventBlock({ item, selected, onSelect }: EventBlockProps) {
         aria-expanded={selected}
         data-touch={narrow ? 'grid' : 'dense'}
         onClick={(e) => onSelect(event, e.currentTarget)}
+        {...drag}
         className="flex min-w-0 flex-1 flex-col justify-start self-stretch overflow-hidden rounded-sm px-2 py-chip-y text-left phone:px-1"
       >
         {!narrow && lines === 3 && (

@@ -49,7 +49,12 @@ export function MonthGrid({
   }
 
   return (
-    <div role="grid" aria-label="Calendário mensal" className="flex min-h-0 flex-1 flex-col">
+    <div
+      role="grid"
+      aria-label="Calendário mensal"
+      data-drag-edge
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div role="row" className="grid h-weekday shrink-0 grid-cols-7 border-b-hair">
         {WEEKDAYS.map((name) => (
           <div
@@ -62,6 +67,7 @@ export function MonthGrid({
         ))}
       </div>
       <div
+        data-drag-scroll
         className="grid min-h-0 flex-1 overflow-y-auto"
         style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(var(--ds-cell-min-h), 1fr))` }}
       >

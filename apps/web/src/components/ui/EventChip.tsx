@@ -13,6 +13,8 @@ interface EventChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
   /** Concluído e cancelado ficam esmaecidos, com título riscado. */
   status?: EventStatus;
   selected?: boolean;
+  /** Sendo arrastado (o original fica esmaecido enquanto o fantasma anda). */
+  dragging?: boolean;
   /** Texto da regra numa ocorrência de série (mostra o ícone de repetição). */
   recurrence?: string | null;
   /**
@@ -33,6 +35,7 @@ export function EventChip({
   time,
   status,
   selected,
+  dragging,
   recurrence,
   trailing,
   className,
@@ -45,11 +48,13 @@ export function EventChip({
   const finished = status === 'concluido' || status === 'cancelado';
   return (
     <div
+      data-chip
       className={cn(
-        'group/chip relative flex w-full items-center rounded-sm border-l-stripe transition-[filter] hover:brightness-125',
+        'group/chip no-callout relative flex w-full items-center rounded-sm border-l-stripe transition-[filter] hover:brightness-125 coarse:select-none',
         style.chip,
         finished && 'opacity-done',
         selected && 'brightness-150',
+        dragging && 'opacity-dimmed',
         className,
       )}
     >

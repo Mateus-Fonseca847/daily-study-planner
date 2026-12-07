@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autoScrollStep,
+  edgeSide,
+  exceedsDragStart,
   exceedsLongPressMove,
   isHorizontalIntent,
   shouldCloseSheet,
@@ -66,5 +69,37 @@ describe('toque longo', () => {
   it('cancela quando o dedo anda além da tolerância (era rolagem)', () => {
     expect(exceedsLongPressMove(3, 3)).toBe(false);
     expect(exceedsLongPressMove(0, 12)).toBe(true);
+  });
+});
+
+describe('arrastar chips', () => {
+  it('o mouse só arrasta depois do limiar (antes é clique)', () => {
+    expect(exceedsDragStart(3, 2)).toBe(false);
+    expect(exceedsDragStart(4, 3)).toBe(true);
+  });
+
+  it('borda lateral: por dentro e um pouco por fora, só na altura do calendário', () => {
+    const rect = { left: 100, right: 900, top: 50, bottom: 650 };
+    expect(edgeSide(110, 300, rect)).toBe(-1);
+    expect(edgeSide(80, 300, rect)).toBe(-1);
+    expect(edgeSide(890, 300, rect)).toBe(1);
+    expect(edgeSide(920, 300, rect)).toBe(1);
+    expect(edgeSide(500, 300, rect)).toBe(0);
+    expect(edgeSide(40, 300, rect)).toBe(0);
+    expect(edgeSide(110, 700, rect)).toBe(0);
+  });
+
+  it('rolagem automática perto das bordas, mais rápida colada nelas', () => {
+    expect(autoScrollStep(300, 0, 600)).toBe(0);
+    expect(autoScrollStep(2, 0, 600)).toBeLessThan(0);
+    expect(autoScrollStep(598, 0, 600)).toBeGreaterThan(0);
+    expect(Math.abs(autoScrollStep(0, 0, 600))).toBeGreaterThan(
+      Math.abs(autoScrollStep(40, 0, 600)),
+    );
+    expect(autoScrollStep(-30, 0, 600)).toBe(-16);
+  });
+
+  it('área pequena demais não rola sozinha', () => {
+    expect(autoScrollStep(2, 0, 100)).toBe(0);
   });
 });

@@ -14,6 +14,9 @@ import {
 } from '../../../lib/responsive/gesture';
 import { useSwipe } from '../../../lib/responsive/use-swipe';
 import type { GridColumn, PlacedItem } from '../lib/grid-items';
+import { formatHm } from '../../../lib/tasks/move';
+import { useCalendarDrag } from '../lib/drag-store';
+import { useDropTarget } from '../lib/use-chip-drag';
 import {
   DEFAULT_SCROLL_HOUR,
   formatMinutes,
@@ -164,6 +167,8 @@ export function TimeGrid({
     <div
       ref={scrollRef}
       data-scroll-x
+      data-drag-scroll
+      data-drag-edge
       className={cn(
         'min-h-0 flex-1 overflow-auto max-xl:scroll-pl-grid-label max-xl:snap-x max-xl:snap-proximity',
         onSwipe && 'touch-pan-y',
@@ -179,6 +184,7 @@ export function TimeGrid({
                   <div
                     key={column.date}
                     role="columnheader"
+                    data-drop-date={column.date}
                     className="flex h-week-head items-center justify-center border-l-hair coarse:h-auto coarse:min-h-week-head phone:py-1 max-xl:snap-start"
                   >
                     {renderHeader(column.date)}
@@ -234,6 +240,8 @@ export function TimeGrid({
                 key={column.date}
                 role="gridcell"
                 aria-label={column.date}
+                data-drop-date={column.date}
+                data-drop-range={`${range.startHour},${hours}`}
                 onClick={(e) => createAt(e, column.date)}
                 onPointerDown={(e) => onPressStart(e, column.date)}
                 onPointerMove={onPressMove}
@@ -278,6 +286,7 @@ export function TimeGrid({
                     {pressed.time}
                   </div>
                 )}
+                <DropPreview date={column.date} range={range} />
                 {pct !== null && (
                   <div
                     aria-hidden
@@ -292,6 +301,26 @@ export function TimeGrid({
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Prévia de onde o bloco arrastado cai nesta coluna (mesma altura do bloco, com o horário). */
+function DropPreview({ date, range }: { date: string; range: HourRange }) {
+  const target = useDropTarget(date);
+  const duration = useCalendarDrag((s) => s.source?.durationMin ?? 0);
+  if (target?.minutes === undefined) return null;
+  const hours = range.endHour - range.startHour;
+  const top = ((target.minutes - range.startHour * 60) / (hours * 60)) * 100;
+  const height = (Math.max(duration, 15) / (hours * 60)) * 100;
+  return (
+    <div
+      aria-hidden
+      data-drop-preview
+      className="pointer-events-none absolute inset-x-0 z-10 flex items-start justify-end rounded-sm border-hair border-accent-ink bg-accent-soft px-1 text-2xs font-bold text-accent-ink"
+      style={{ top: `${top}%`, height: `${height}%` }}
+    >
+      {formatHm(target.minutes)}
     </div>
   );
 }

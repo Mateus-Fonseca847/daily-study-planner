@@ -1,14 +1,13 @@
-import { useState } from 'react';
-import { recurrenceText } from '../../../lib/recurrence/view';
+import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { StudyEvent } from '@daily/shared';
 import { cn } from '../../../lib/cn';
-import { EventChip } from '../../../components/ui/EventChip';
-import { eventTimeRange } from '../lib/format';
 import type { GridDay } from '../lib/month-grid';
+import { useCalendarDrag } from '../lib/drag-store';
+import { useDropTarget } from '../lib/use-chip-drag';
+import { CalendarChip } from './CalendarChip';
 import { DayListPopover } from './DayListPopover';
-import { ChipComplete } from '../../tasks/ChipComplete';
 
 /** Chips visíveis por dia antes de virar “+N mais”. */
 const MAX_VISIBLE = 2;
@@ -28,15 +27,28 @@ export function DayCell({ day, events, isToday, selectedId, onSelect, onCreate }
   const [moreEl, setMoreEl] = useState<HTMLButtonElement | null>(null);
   const hidden = events.length - MAX_VISIBLE;
   const dayLabel = format(day.date, "d 'de' MMMM", { locale: ptBR });
+  const isTarget = useDropTarget(day.key) !== null;
+  // Começou a arrastar (inclusive da lista “+N mais”): a lista sai da frente das células.
+  useEffect(
+    () =>
+      useCalendarDrag.subscribe((s, prev) => {
+        if (s.source && !prev.source) setListOpen(false);
+      }),
+    [],
+  );
 
   return (
     <div
       role="gridcell"
       aria-current={isToday ? 'date' : undefined}
+      data-drop-date={day.key}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCreate(day.key);
       }}
-      className="flex min-w-0 flex-col gap-0.5 overflow-y-auto border-r-hair border-b-hair py-1.5 pr-3 pl-1.5"
+      className={cn(
+        'flex min-w-0 flex-col gap-0.5 overflow-y-auto border-r-hair border-b-hair py-1.5 pr-3 pl-1.5',
+        isTarget && 'drop-target',
+      )}
     >
       <button
         type="button"
@@ -56,17 +68,13 @@ export function DayCell({ day, events, isToday, selectedId, onSelect, onCreate }
       </button>
       <div className={cn('flex flex-col gap-1', !day.inMonth && 'opacity-dimmed')}>
         {events.slice(0, MAX_VISIBLE).map((event) => (
-          <EventChip
+          <CalendarChip
             key={event.id}
-            eventType={event.type}
-            title={event.title}
-            time={eventTimeRange(event)}
-            status={event.status}
-            recurrence={recurrenceText(event)}
+            event={event}
+            size="compact"
+            dense
             selected={selectedId === event.id}
-            data-touch="dense"
-            onClick={(e) => onSelect(event, e.currentTarget)}
-            trailing={<ChipComplete event={event} size="compact" />}
+            onSelect={onSelect}
           />
         ))}
       </div>

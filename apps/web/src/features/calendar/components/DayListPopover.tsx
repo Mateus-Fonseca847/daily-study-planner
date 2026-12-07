@@ -1,9 +1,6 @@
 import type { StudyEvent } from '@daily/shared';
-import { recurrenceText } from '../../../lib/recurrence/view';
-import { EventChip } from '../../../components/ui/EventChip';
 import { Popover } from '../../../components/ui/Popover';
-import { eventTimeRange } from '../lib/format';
-import { ChipComplete } from '../../tasks/ChipComplete';
+import { CalendarChip } from './CalendarChip';
 
 interface DayListPopoverProps {
   anchor: HTMLElement;
@@ -29,15 +26,11 @@ export function DayListPopover({
       <ul className="flex flex-col gap-1">
         {events.map((event) => (
           <li key={event.id}>
-            <EventChip
-              eventType={event.type}
-              title={event.title}
-              time={eventTimeRange(event)}
-              status={event.status}
-              recurrence={recurrenceText(event)}
+            <CalendarChip
+              event={event}
+              size="list"
               selected={selectedId === event.id}
-              onClick={() => onSelect(event)}
-              trailing={<ChipComplete event={event} size="list" />}
+              onSelect={() => onSelect(event)}
             />
           </li>
         ))}

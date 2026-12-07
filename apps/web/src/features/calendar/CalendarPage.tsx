@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { parseISO } from 'date-fns';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarPlus, ListTodo } from 'lucide-react';
@@ -20,6 +20,8 @@ import { DayView } from './components/DayView';
 import { WeekView } from './components/WeekView';
 import { YearView } from './components/YearView';
 import { useCalendarShortcuts } from './lib/use-calendar-shortcuts';
+import { CalendarDragContext, type CalendarDragApi } from './lib/drag-store';
+import { DragGhost } from './components/DragGhost';
 import {
   buildCalendarSearch,
   parseCalendarSearch,
@@ -72,6 +74,12 @@ export function CalendarPage() {
     [go, view, date],
   );
   const goToday = useCallback(() => go({ date: todayKey }), [go, todayKey]);
+  // Arrastar um chip até a borda troca de período: a API é estável e chama o `step` mais recente.
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+  const dragApi = useMemo<CalendarDragApi>(() => ({ step: (dir) => stepRef.current(dir) }), []);
   useCalendarShortcuts({
     onStep: step,
     onToday: goToday,
@@ -79,7 +87,7 @@ export function CalendarPage() {
   });
 
   return (
-    <>
+    <CalendarDragContext value={dragApi}>
       <CalendarControls
         view={view}
         date={date}
@@ -147,6 +155,7 @@ export function CalendarPage() {
           onOpenMonth={(day) => go({ view: 'mes', date: day })}
         />
       )}
-    </>
+      <DragGhost />
+    </CalendarDragContext>
   );
 }

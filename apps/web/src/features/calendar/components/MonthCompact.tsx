@@ -1,16 +1,14 @@
 import { useRef, useState } from 'react';
-import { recurrenceText } from '../../../lib/recurrence/view';
 import { format, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CalendarDays, Plus } from 'lucide-react';
 import type { EventType, StudyEvent } from '@daily/shared';
 import { Button } from '../../../components/ui/Button';
-import { EventChip } from '../../../components/ui/EventChip';
-import { ChipComplete } from '../../tasks/ChipComplete';
+import { CalendarChip } from './CalendarChip';
+import { useCalendarDrag } from '../lib/drag-store';
 import { cn } from '../../../lib/cn';
 import { useSwipe } from '../../../lib/responsive/use-swipe';
 import { compactDayMarks, dayAgenda, dayCellLabel } from '../lib/compact';
-import { eventTimeRange } from '../lib/format';
 import { buildMonthGrid, groupEventsByDay } from '../lib/month-grid';
 
 const WEEKDAY_INITIALS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const;
@@ -65,10 +63,12 @@ export function MonthCompact({
 
   const rootRef = useRef<HTMLDivElement>(null);
   useSwipe(rootRef, { enabled: true, onSwipe: (dir) => onStep(dir === 'left' ? 1 : -1) });
+  // Arrastando um chip da agenda: o dia sob o dedo é o alvo.
+  const dropDate = useCalendarDrag((s) => s.target?.date);
 
   return (
-    <div ref={rootRef} className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
-      <div role="grid" aria-label="Calendário mensal" className="px-2 pt-2">
+    <div ref={rootRef} data-drag-scroll className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
+      <div role="grid" aria-label="Calendário mensal" data-drag-edge className="px-2 pt-2">
         <div role="row" className="grid grid-cols-7">
           {WEEKDAY_INITIALS.map((initial, i) => (
             <div
@@ -96,11 +96,13 @@ export function MonthCompact({
                   aria-selected={isSelected}
                   aria-current={isToday ? 'date' : undefined}
                   aria-label={dayCellLabel(dayLabel, marks.total, isToday)}
+                  data-drop-date={day.key}
                   onClick={() => setPicked(day.key)}
                   className={cn(
                     'flex min-h-touch flex-col items-center justify-center gap-1 rounded-md py-1',
                     isSelected && 'bg-hover',
                     !day.inMonth && 'opacity-dimmed',
+                    dropDate === day.key && 'drop-target',
                   )}
                 >
                   <span
@@ -151,15 +153,11 @@ export function MonthCompact({
           <ul className="flex flex-col gap-1.5">
             {agenda.map((event) => (
               <li key={event.id}>
-                <EventChip
-                  eventType={event.type}
-                  title={event.title}
-                  time={eventTimeRange(event)}
-                  status={event.status}
-                  recurrence={recurrenceText(event)}
+                <CalendarChip
+                  event={event}
+                  size="list"
                   selected={selectedId === event.id}
-                  onClick={(e) => onSelect(event, e.currentTarget)}
-                  trailing={<ChipComplete event={event} size="list" />}
+                  onSelect={onSelect}
                 />
               </li>
             ))}
