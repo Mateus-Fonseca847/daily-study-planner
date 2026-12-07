@@ -32,13 +32,19 @@ function targetAt(x: number, y: number, grabOffsetPx: number): DropTarget | null
 
 /** Engole o clique que o navegador dispara depois de soltar (não abre o painel nem cria). */
 function swallowNextClick() {
+  const stop = () => {
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('pointerdown', stop, true);
+  };
   const swallow = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    window.removeEventListener('click', swallow, true);
+    stop();
   };
   window.addEventListener('click', swallow, true);
-  window.setTimeout(() => window.removeEventListener('click', swallow, true), 400);
+  // Se o navegador não disparar o clique, o próximo toque não pode ser engolido.
+  window.addEventListener('pointerdown', stop, true);
+  window.setTimeout(stop, 400);
 }
 
 /**
