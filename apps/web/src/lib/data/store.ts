@@ -37,6 +37,7 @@ import { moveSubtask, type MoveDirection } from './subtasks';
 import {
   applyOccurrenceEdit,
   deleteOccurrence,
+  moveEvent,
   seriesOf,
   setOccurrenceStatus,
   setRecurrence,
@@ -88,6 +89,8 @@ export interface DataActions {
   editOccurrence(id: string, scope: EditScope, draft: Draft<StudyEvent>, now: Date): void;
   /** Exclui uma ocorrência de série com o escopo escolhido. */
   deleteOccurrence(id: string, scope: EditScope): void;
+  /** Move um compromisso (avulso ou ocorrência, com o escopo) para outro dia e horário. */
+  moveEvent(id: string, scope: EditScope, range: { start: string; end: string }, now: Date): void;
   /** Define ou tira a repetição (“Repetir…”). */
   setRecurrence(eventId: string, recurrence: Recurrence | null): void;
   addSubtask(eventId: string, title: string): void;
@@ -267,6 +270,10 @@ export function createDataStore(
         run(() => repo.replaceAll({ ...current, achievements: next }));
         return 'ok';
       },
+      moveEvent: (id, scope, range, now) =>
+        void run(() =>
+          repo.replaceAll(moveEvent(repo.snapshot(), id, scope, range, newId, toLocalIso(now))),
+        ),
       deleteOccurrence: (id, scope) =>
         void run(() => repo.replaceAll(deleteOccurrence(repo.snapshot(), id, scope))),
       setRecurrence: (eventId, recurrence) =>
