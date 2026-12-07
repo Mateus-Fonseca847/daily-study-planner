@@ -179,7 +179,7 @@ test.describe('Arrastar por toque', () => {
     const from = await centerOf(chip(page, 'Ler capítulo'));
     const to = await centerOf(cell(page, '2026-11-19'));
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type: string, x: number, y: number) =>
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
       cdp.send('Input.dispatchTouchEvent', {
         type,
         touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
