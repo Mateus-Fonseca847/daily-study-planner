@@ -105,7 +105,7 @@ export function HabitsPage() {
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-3 phone:grid phone:grid-cols-2 phone:gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 phone:grid phone:grid-cols-2 phone:gap-2">
             <span className="phone:col-span-2 phone:flex phone:justify-center">{viewToggle}</span>
             <Select
               aria-label="Período"
