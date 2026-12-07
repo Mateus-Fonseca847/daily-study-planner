@@ -9,20 +9,6 @@ const PWA_PORT = 5199;
 /** O projeto “responsive” usa o app em dev com variáveis de nuvem falsas (mostra “Entrar” e `/entrar`, sem rede). */
 const RESPONSIVE_PORT = 5197;
 
-/**
- * Os testes antigos de `/habitos` são da visão “Lista”; o Painel (padrão desde o Prompt 18) tem
- * os seus (`e2e/habits-board.spec.ts`, que limpa esta escolha). A preferência é por dispositivo.
- */
-const listView = (port: number) => ({
-  cookies: [],
-  origins: [
-    {
-      origin: `http://localhost:${port}`,
-      localStorage: [{ name: 'daily:habits-view', value: 'lista' }],
-    },
-  ],
-});
-
 const shared = {
   viewport: { width: 1440, height: 900 },
   locale: 'pt-BR',
@@ -46,31 +32,23 @@ export default defineConfig({
     {
       name: 'app',
       testIgnore: ['**/pwa/**', '**/responsive/**', '**/social/**'],
-      use: { ...shared, baseURL: `http://localhost:${PORT}`, storageState: listView(PORT) },
+      use: { ...shared, baseURL: `http://localhost:${PORT}` },
     },
     {
       name: 'responsive',
       testMatch: '**/responsive/**/*.spec.ts',
-      use: {
-        ...shared,
-        baseURL: `http://localhost:${RESPONSIVE_PORT}`,
-        storageState: listView(RESPONSIVE_PORT),
-      },
+      use: { ...shared, baseURL: `http://localhost:${RESPONSIVE_PORT}` },
     },
     {
       // Perfil social com o Supabase simulado por interceptação (servidor com nuvem falsa).
       name: 'social',
       testMatch: '**/social/**/*.spec.ts',
-      use: {
-        ...shared,
-        baseURL: `http://localhost:${RESPONSIVE_PORT}`,
-        storageState: listView(RESPONSIVE_PORT),
-      },
+      use: { ...shared, baseURL: `http://localhost:${RESPONSIVE_PORT}` },
     },
     {
       name: 'pwa',
       testMatch: '**/pwa/**/*.spec.ts',
-      use: { ...shared, baseURL: `http://localhost:${PWA_PORT}`, storageState: listView(PWA_PORT) },
+      use: { ...shared, baseURL: `http://localhost:${PWA_PORT}` },
     },
   ],
   webServer: [

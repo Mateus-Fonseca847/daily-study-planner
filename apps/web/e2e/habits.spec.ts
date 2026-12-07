@@ -5,8 +5,20 @@ import { seedSnapshot, withoutAutoWater } from './helpers';
 const NOW = new Date('2026-11-11T10:30:00');
 
 const habitCard = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+/** Célula do mini calendário do cartão (o estado do dia fica em `data-state`). */
 const cell = (page: Page, name: string, date: string) =>
   habitCard(page, name).locator(`[data-date="${date}"]`);
+/** Escolhe o dia do Painel: “Ontem”, “Anteontem” ou um dia da lista “Outro dia”. */
+async function pickDay(page: Page, label: string) {
+  if (label === 'Ontem' || label === 'Anteontem') {
+    await page
+      .getByRole('radiogroup', { name: 'Dia do painel' })
+      .getByRole('radio', { name: label, exact: true })
+      .click();
+  } else {
+    await page.getByRole('combobox', { name: 'Outro dia' }).selectOption({ label });
+  }
+}
 
 /** Cria a “Musculação” (seg, qua e sex) com início em 01/11/2026, pelo formulário. */
 async function createGym(page: Page) {
@@ -32,7 +44,7 @@ test.describe('Hábitos', () => {
     await page.clock.install({ time: NOW });
   });
 
-  test('criar “Musculação” (seg, qua e sex): cartão, resumo e heatmap', async ({ page }) => {
+  test('criar “Musculação” (seg, qua e sex): cartão e mini calendário', async ({ page }) => {
     await withoutAutoWater(page);
     await page.goto('/habitos');
     await expect(page.getByText('Nenhum hábito ainda')).toBeVisible();
@@ -40,16 +52,14 @@ test.describe('Hábitos', () => {
 
     const card = habitCard(page, 'Musculação');
     await expect(card).toBeVisible();
-    await expect(card).toContainText('Seg, qua e sex');
-    const grid = card.getByRole('grid', { name: 'Calendário de Musculação' });
-    await expect(grid).toBeVisible();
+    await expect(card.getByTestId('mini-heatmap')).toBeVisible();
     // Segunda 09/11 estava agendada e não foi feita; terça 10/11 não era agendada.
-    await expect(cell(page, 'Musculação', '2026-11-09')).toHaveAttribute('aria-label', /não feito/);
+    await expect(cell(page, 'Musculação', '2026-11-09')).toHaveAttribute('data-state', 'perdido');
     await expect(cell(page, 'Musculação', '2026-11-10')).toHaveAttribute(
-      'aria-label',
-      /não agendado/,
+      'data-state',
+      'nao-agendado',
     );
-    await expect(cell(page, 'Musculação', '2026-11-11')).toHaveAttribute('aria-label', /pendente/);
+    await expect(cell(page, 'Musculação', '2026-11-11')).toHaveAttribute('data-state', 'pendente');
     await expect(page.getByRole('link', { name: /Hábitos/ })).toContainText('1'); // pendente hoje
   });
 
@@ -64,10 +74,10 @@ test.describe('Hábitos', () => {
     await page.getByRole('checkbox', { name: 'Musculação: feito hoje' }).click();
     await expect(streak(page, 'Musculação')).toHaveAccessibleName('Sequência: 1 dia');
 
-    // Corrige a segunda 09/11 pelo heatmap: a terça não agendada não quebra → sequência de 2.
-    await cell(page, 'Musculação', '2026-11-09').click();
-    await page.getByRole('button', { name: 'Marcar como feito' }).click();
-    await expect(cell(page, 'Musculação', '2026-11-09')).toHaveAttribute('aria-label', /: feito/);
+    // Corrige a segunda 09/11 (anteontem) pelo seletor de dia: a terça não agendada não quebra.
+    await pickDay(page, 'Anteontem');
+    await page.getByRole('checkbox', { name: 'Musculação: feito anteontem' }).click();
+    await expect(cell(page, 'Musculação', '2026-11-09')).toHaveAttribute('data-state', 'feito');
     await expect(streak(page, 'Musculação')).toHaveAccessibleName('Sequência: 2 dias');
 
     await page.reload();
@@ -78,26 +88,17 @@ test.describe('Hábitos', () => {
     );
   });
 
-  test('o heatmap dos últimos 12 meses não mostra dias futuros', async ({ page }) => {
-    await page.goto('/habitos');
-    await createGym(page);
-    await expect(cell(page, 'Musculação', '2026-11-13')).toHaveCount(0);
-  });
-
   test('o hábito “Água” é criado sozinho e reflete o copo adicionado', async ({ page }) => {
     await page.goto('/habitos');
-    const card = habitCard(page, 'Água');
-    await expect(card).toContainText('Automático: água do dia');
-    await expect(cell(page, 'Água', '2026-11-11')).toHaveAttribute('aria-label', /pendente/);
+    const add = habitCard(page, 'Água').getByRole('button', { name: /^Somar 250 ml de água hoje/ });
+    await expect(add).toContainText('0 de 2 L');
+    await expect(cell(page, 'Água', '2026-11-11')).toHaveAttribute('data-state', 'pendente');
 
     await page.goto('/perfil');
     await page.getByRole('button', { name: /^Adicionar um copo/ }).click();
 
     await page.goto('/habitos');
-    await expect(cell(page, 'Água', '2026-11-11')).toHaveAttribute(
-      'aria-label',
-      /250 ml de 2000 ml/,
-    );
+    await expect(add).toContainText('0,25 de 2 L');
     // No Perfil o hábito aparece em “Hábitos de hoje”.
     await page.goto('/perfil');
     await expect(page.getByRole('heading', { name: 'Hábitos de hoje' })).toBeVisible();
@@ -142,8 +143,8 @@ test.describe('Hábitos', () => {
     });
     await page.goto('/habitos');
     await expect(habitCard(page, 'Dormir 7h')).toBeVisible();
-    await expect(habitCard(page, 'Beber água')).toContainText('Automático: água do dia');
-    await expect(cell(page, 'Dormir 7h', '2026-11-09')).toHaveAttribute('aria-label', /: feito/);
+    await expect(habitCard(page, 'Beber água')).toContainText('0 de 2 L');
+    await expect(cell(page, 'Dormir 7h', '2026-11-09')).toHaveAttribute('data-state', 'feito');
 
     const keys = await page.evaluate(() => ({
       v6: localStorage.getItem('daily:v6') !== null,
@@ -194,23 +195,22 @@ test.describe('Hábitos', () => {
     await expect(streak(page, 'Leitura')).toHaveAccessibleName('Sequência: 5 dias');
     await expect(card.getByRole('img', { name: 'Sequência: 5 dias' })).toBeVisible();
 
-    await cell(page, 'Leitura', '2026-11-05').click();
-    const day = page.getByRole('dialog', { name: /^Leitura, / });
-    await day.getByRole('button', { name: 'Só este hábito' }).click();
+    // 05/11 (6 dias atrás) pelo “Outro dia” e “Marcar descanso” no menu do cartão.
+    await pickDay(page, 'qui., 5 de nov.');
+    await page.getByRole('button', { name: 'Ações de Leitura' }).click();
+    await page.getByRole('menuitem', { name: 'Marcar descanso' }).click();
 
-    await expect(cell(page, 'Leitura', '2026-11-05')).toHaveAttribute('aria-label', /descanso/);
+    await expect(cell(page, 'Leitura', '2026-11-05')).toHaveAttribute('data-state', 'descanso');
     await expect(streak(page, 'Leitura')).toHaveAccessibleName('Sequência: 9 dias');
     await expect(card.getByRole('img', { name: 'Sequência: 9 dias' })).toBeVisible();
 
     // Persiste ao recarregar…
     await page.reload();
     await expect(streak(page, 'Leitura')).toHaveAccessibleName('Sequência: 9 dias');
-    // …e dá para desfazer pelo próprio dia.
-    await cell(page, 'Leitura', '2026-11-05').click();
-    await page
-      .getByRole('dialog', { name: /^Leitura, / })
-      .getByRole('button', { name: 'Desfazer descanso' })
-      .click();
+    // …e dá para desfazer pelo mesmo menu, no mesmo dia.
+    await pickDay(page, 'qui., 5 de nov.');
+    await page.getByRole('button', { name: 'Ações de Leitura' }).click();
+    await page.getByRole('menuitem', { name: 'Desfazer descanso' }).click();
     await expect(streak(page, 'Leitura')).toHaveAccessibleName('Sequência: 5 dias');
   });
 
@@ -246,38 +246,31 @@ test.describe('Hábitos', () => {
     await page.goto('/habitos');
     await expect(streak(page, 'Água')).toHaveAccessibleName('Sequência: 5 dias');
 
-    await cell(page, 'Água', '2026-11-05').click();
-    const day = page.getByRole('dialog', { name: /^Água de / });
-    // O editor da água continua lá, com o “Marcar descanso” embaixo.
-    await expect(day.getByLabel('Quantidade personalizada')).toBeVisible();
-    await day.getByRole('button', { name: 'Só este hábito' }).click();
+    await pickDay(page, 'qui., 5 de nov.');
+    await page.getByRole('button', { name: 'Ações de Água' }).click();
+    await page.getByRole('menuitem', { name: 'Marcar descanso' }).click();
     await expect(page.getByText('Descanso marcado (dia, este hábito)')).toBeVisible();
 
-    await expect(cell(page, 'Água', '2026-11-05')).toHaveAttribute('aria-label', /descanso/);
+    await expect(cell(page, 'Água', '2026-11-05')).toHaveAttribute('data-state', 'descanso');
     await expect(streak(page, 'Água')).toHaveAccessibleName('Sequência: 9 dias');
     await page.reload();
     await expect(streak(page, 'Água')).toHaveAccessibleName('Sequência: 9 dias');
 
-    await cell(page, 'Água', '2026-11-05').click();
-    await page
-      .getByRole('dialog', { name: /^Água de / })
-      .getByRole('button', { name: 'Desfazer descanso' })
-      .click();
+    await pickDay(page, 'qui., 5 de nov.');
+    await page.getByRole('button', { name: 'Ações de Água' }).click();
+    await page.getByRole('menuitem', { name: 'Desfazer descanso' }).click();
     await expect(streak(page, 'Água')).toHaveAccessibleName('Sequência: 5 dias');
   });
 
-  test('o heatmap se navega pelo teclado: setas movem entre dias e Enter abre o dia', async ({
-    page,
-  }) => {
+  test('teclado: Espaço marca pelo check e Enter no corpo abre a edição', async ({ page }) => {
     await page.goto('/habitos');
     await createGym(page);
-    const today = cell(page, 'Musculação', '2026-11-11');
-    await today.focus();
-    await page.keyboard.press('ArrowUp'); // dia anterior (terça)
-    await expect(cell(page, 'Musculação', '2026-11-10')).toBeFocused();
-    await page.keyboard.press('ArrowLeft'); // uma semana antes (03/11)
-    await expect(cell(page, 'Musculação', '2026-11-03')).toBeFocused();
+    const check = page.getByRole('checkbox', { name: 'Musculação: feito hoje' });
+    await check.focus();
+    await page.keyboard.press('Space');
+    await expect(check).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: 'Editar Musculação' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog', { name: /Musculação, / })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /Editar hábito/ })).toBeVisible();
   });
 });

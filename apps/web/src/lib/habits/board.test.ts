@@ -9,12 +9,12 @@ import {
   boardSummary,
   dayPhrase,
   lengthToPx,
+  minCardH,
   progressText,
-  tierFor,
   type BoardMetrics,
 } from './board';
 
-/** Os tokens `--ds-board-*` em px (rem = 16 px); no celular o vão cai para 4 px. */
+/** Os tokens `--ds-board-*` em px (rem = 16 px); no celular, sempre 2 colunas. */
 const DESKTOP: BoardMetrics = {
   gap: 8,
   cardMinW: 152,
@@ -23,14 +23,14 @@ const DESKTOP: BoardMetrics = {
   cardPad: 10,
   cardInnerGap: 8,
   headH: 24,
-  miniHeadH: 28,
   touch: 44,
   heatCellMin: 6,
   heatCellMax: 12,
   heatGap: 2,
+  minColumns: 1,
   maxColumns: 6,
 };
-const PHONE: BoardMetrics = { ...DESKTOP, gap: 4 };
+const PHONE: BoardMetrics = { ...DESKTOP, minColumns: 2, maxColumns: 2 };
 
 /**
  * Área útil da grade (largura × altura) medida no app em cada janela de referência: a janela
@@ -44,6 +44,8 @@ const WINDOWS = {
   '1366×768': { width: 848, height: 562, m: DESKTOP },
   '1920×1080': { width: 848, height: 874, m: DESKTOP },
 } as const;
+const DESKTOPS = ['768×1024', '1366×768', '1920×1080'] as const;
+const PHONES = ['360×640', '390×844'] as const;
 
 const layoutAt = (name: keyof typeof WINDOWS, habits: number) => {
   const { width, height, m } = WINDOWS[name];
@@ -51,75 +53,69 @@ const layoutAt = (name: keyof typeof WINDOWS, habits: number) => {
 };
 
 describe('boardLayout: janelas de referência', () => {
-  it.each([1, 8, 12])('%i hábito(s) + “+” cabem sem rolar em todas as janelas', (habits) => {
-    for (const name of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[]) {
+  it.each([1, 8, 12])('tablet e desktop: %i hábito(s) + “+” cabem sem rolar', (habits) => {
+    for (const name of DESKTOPS) {
       const layout = layoutAt(name, habits);
       expect(layout.fits, name).toBe(true);
       expect(layout.columns * layout.rows, name).toBeGreaterThanOrEqual(habits + 1);
-      // O alvo de toque do check nunca encolhe.
-      expect(layout.cardH, name).toBeGreaterThanOrEqual(DESKTOP.touch);
-      const { height, m } = WINDOWS[name];
-      expect(layout.rows * layout.cardH + (layout.rows - 1) * m.gap, name).toBeLessThanOrEqual(
-        height,
-      );
+      // O cartão inteiro cabe, com o calendário e o check do tamanho do alvo de toque.
+      expect(layout.cardH, name).toBeGreaterThanOrEqual(minCardH(DESKTOP));
+      const { height } = WINDOWS[name];
+      expect(
+        layout.rows * layout.cardH + (layout.rows - 1) * DESKTOP.gap,
+        name,
+      ).toBeLessThanOrEqual(height);
     }
   });
 
-  it('celular: 2 colunas com 8 e 12 hábitos; 12 em 360×640 ficam no mínimo (uma linha)', () => {
-    for (const habits of [8, 12]) {
-      expect(layoutAt('360×640', habits).columns).toBe(2);
-      expect(layoutAt('390×844', habits).columns).toBe(2);
-    }
-    expect(layoutAt('360×640', 12)).toMatchObject({ rows: 7, tier: 'linha' });
-    expect(layoutAt('390×844', 12)).toMatchObject({ rows: 7, tier: 'mini' });
-  });
-
-  it('tablet e desktop: 3 a 6 colunas com 12 hábitos, com o mini heatmap', () => {
-    for (const name of ['768×1024', '1366×768', '1920×1080'] as const) {
+  it('tablet e desktop: 3 a 6 colunas com 12 hábitos, com o calendário', () => {
+    for (const name of DESKTOPS) {
       const layout = layoutAt(name, 12);
       expect(layout.columns, name).toBeGreaterThanOrEqual(3);
       expect(layout.columns, name).toBeLessThanOrEqual(6);
-      expect(layout.tier, name).toBe('completo');
       expect(layout.weeks, name).toBeGreaterThan(0);
     }
     expect(layoutAt('1366×768', 12)).toMatchObject({ columns: 5, rows: 3 });
     expect(layoutAt('768×1024', 12)).toMatchObject({ columns: 4, rows: 4 });
   });
 
+  it.each([1, 8, 12, 13])(
+    'celular: %i hábito(s) sempre em 2 colunas, com o calendário',
+    (habits) => {
+      for (const name of PHONES) {
+        const layout = layoutAt(name, habits);
+        expect(layout.columns, name).toBe(2);
+        expect(layout.weeks, name).toBeGreaterThan(0);
+        expect(layout.heatCell, name).toBeGreaterThanOrEqual(PHONE.heatCellMin);
+        expect(layout.cardH, name).toBeGreaterThanOrEqual(minCardH(PHONE));
+      }
+    },
+  );
+
+  it('celular: poucos hábitos cabem; com muitos o calendário fica e a página rola', () => {
+    expect(layoutAt('390×844', 1).fits).toBe(true);
+    expect(layoutAt('390×844', 8).fits).toBe(false);
+    expect(layoutAt('360×640', 12).fits).toBe(false);
+  });
+
   it('1 hábito: cartão limitado pelo máximo (não vira um painel gigante)', () => {
     const layout = layoutAt('1920×1080', 1);
-    expect(layout).toMatchObject({ columns: 2, rows: 1, tier: 'completo' });
+    expect(layout).toMatchObject({ columns: 2, rows: 1 });
     expect(layout.cardW).toBeLessThanOrEqual(DESKTOP.cardMaxW);
     expect(layout.cardH).toBeLessThanOrEqual(DESKTOP.cardMaxH);
   });
 
   it(`com ${BOARD_FIT_MAX_HABITS + 1} hábitos a página rola, com cartões confortáveis`, () => {
     for (const name of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[]) {
-      const layout = layoutAt(name, BOARD_FIT_MAX_HABITS + 1);
-      expect(layout.fits, name).toBe(false);
-      expect(layout.tier, name).toBe('completo');
+      expect(layoutAt(name, BOARD_FIT_MAX_HABITS + 1).fits, name).toBe(false);
     }
-    expect(layoutAt('390×844', 13).columns).toBe(2);
   });
 
-  it('sem espaço nem para o alvo de toque: rola em vez de encolher', () => {
-    const layout = boardLayout(12, 312, 200, PHONE);
-    expect(layout.fits).toBe(false);
-    expect(layout.cardH).toBeGreaterThanOrEqual(PHONE.touch);
-  });
-
-  it('semanas do mini heatmap crescem com a largura do cartão, até o teto', () => {
+  it('semanas do mini calendário crescem com a largura do cartão, até o teto', () => {
     const narrow = layoutAt('768×1024', 12);
     const wide = layoutAt('1920×1080', 12);
     expect(wide.weeks).toBeGreaterThan(narrow.weeks);
     expect(wide.weeks).toBeLessThanOrEqual(26);
-  });
-
-  it('níveis por altura', () => {
-    expect(tierFor(44, DESKTOP)).toBe('linha');
-    expect(tierFor(72, DESKTOP)).toBe('mini');
-    expect(tierFor(96, DESKTOP)).toBe('medio');
-    expect(tierFor(158, DESKTOP)).toBe('completo');
   });
 
   it('lengthToPx lê rem, px e números', () => {

@@ -15,11 +15,11 @@ const TOKENS: Record<keyof BoardMetrics, string> = {
   cardPad: '--ds-board-card-pad',
   cardInnerGap: '--ds-board-inner-gap',
   headH: '--ds-board-head-h',
-  miniHeadH: '--ds-board-mini-head-h',
   touch: '--ds-touch',
   heatCellMin: '--ds-board-heat-cell-min',
   heatCellMax: '--ds-board-heat-cell-max',
   heatGap: '--ds-board-heat-gap',
+  minColumns: '--ds-board-min-cols',
   maxColumns: '--ds-board-max-cols',
 };
 
@@ -39,8 +39,8 @@ const same = (a: BoardLayout | null, b: BoardLayout): boolean =>
 
 /**
  * Mede a área útil do Painel e devolve a grade: largura = a da grade; altura = a área rolável da
- * página (`data-page-scroll`) menos o que vem antes da grade (topo, cabeçalho, seletor de dia) e o
- * respiro de baixo do corpo (`data-page-body`). Remede quando a janela ou a grade mudam.
+ * página (`data-page-scroll`) menos o que vem antes da grade (topo, cabeçalho, seletor de dia), o
+ * que vem depois (arquivados) e o respiro de baixo do corpo (`data-page-body`). Remede quando a janela ou a grade mudam.
  */
 export function useBoardLayout(
   gridRef: RefObject<HTMLElement | null>,
@@ -65,6 +65,13 @@ export function useBoardLayout(
         height = scroller.clientHeight - top;
       }
       if (body) height -= Number.parseFloat(getComputedStyle(body).paddingBottom) || 0;
+      // O que vem depois da grade (os arquivados, recolhidos) também precisa caber.
+      const gap = grid.parentElement
+        ? Number.parseFloat(getComputedStyle(grid.parentElement).rowGap) || 0
+        : 0;
+      for (let el = grid.nextElementSibling; el; el = el.nextElementSibling) {
+        height -= (el as HTMLElement).offsetHeight + gap;
+      }
       const next = boardLayout(habits, width, height, readMetrics());
       setLayout((current) => (same(current, next) ? current : next));
     };
@@ -73,6 +80,7 @@ export function useBoardLayout(
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     if (scroller) observer.observe(scroller);
+    for (let el = grid.nextElementSibling; el; el = el.nextElementSibling) observer.observe(el);
     window.addEventListener('resize', measure);
     return () => {
       observer.disconnect();

@@ -9,8 +9,10 @@ import { BoardCard } from './BoardCard';
 import { useBoardLayout } from './useBoardLayout';
 
 interface HabitBoardProps {
-  /** Hábitos ativos, na ordem da Lista. */
+  /** Hábitos ativos, em ordem. */
   habits: readonly Habit[];
+  /** Todos os hábitos, em ordem (inclusive arquivados), para mover sem perder lugares. */
+  all: readonly Habit[];
   ctx: HabitContext;
   now: Date;
   date: string;
@@ -71,7 +73,7 @@ export function BoardSummaryText({
  * Painel de marcação rápida: todos os hábitos (e o cartão “+”) numa grade que cabe na tela; as
  * colunas, linhas e o tamanho do mini heatmap saem de `boardLayout` com a área medida.
  */
-export function HabitBoard({ habits, ctx, now, date, cupMl }: HabitBoardProps) {
+export function HabitBoard({ habits, all, ctx, now, date, cupMl }: HabitBoardProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const layout = useBoardLayout(gridRef, habits.length);
 
@@ -81,7 +83,6 @@ export function HabitBoard({ habits, ctx, now, date, cupMl }: HabitBoardProps) {
       data-testid="habit-board"
       data-columns={layout?.columns}
       data-rows={layout?.rows}
-      data-tier={layout?.tier}
       data-fits={layout?.fits}
       className="grid gap-board-gap"
       style={
@@ -98,6 +99,8 @@ export function HabitBoard({ habits, ctx, now, date, cupMl }: HabitBoardProps) {
           <BoardCard
             key={habit.id}
             habit={habit}
+            all={all}
+            activeCount={habits.length}
             ctx={ctx}
             now={now}
             date={date}
@@ -109,10 +112,7 @@ export function HabitBoard({ habits, ctx, now, date, cupMl }: HabitBoardProps) {
         <button
           type="button"
           onClick={() => openHabitForm()}
-          className={cn(
-            'flex items-center justify-center gap-2 rounded-card-sm border-hair border-dashed text-md text-soft hover:text-fg',
-            (layout.tier === 'completo' || layout.tier === 'medio') && 'flex-col',
-          )}
+          className="flex flex-col items-center justify-center gap-2 rounded-card-sm border-hair border-dashed text-md text-soft hover:text-fg"
         >
           <Plus aria-hidden strokeWidth={1.5} className="size-icon" />
           Novo hábito

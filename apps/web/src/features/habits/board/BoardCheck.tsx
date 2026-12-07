@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Bot, CalendarOff, Check, Circle, Moon, Plus, type LucideIcon } from 'lucide-react';
 import type { Habit } from '@daily/shared';
 import { cn } from '../../../lib/cn';
@@ -48,8 +47,6 @@ interface BoardCheckProps {
   ctx: HabitContext;
   now: Date;
   cupMl: number;
-  /** Linha única do cartão `mini`: o nome vai dentro do botão. */
-  inline?: ReactNode;
   className?: string;
 }
 
@@ -75,15 +72,7 @@ interface ButtonViewProps extends BoardCheckProps {
   onPress: () => void;
 }
 
-function ButtonView({
-  habit,
-  action,
-  label,
-  checkbox,
-  onPress,
-  inline,
-  className,
-}: ButtonViewProps) {
+function ButtonView({ habit, action, label, checkbox, onPress, className }: ButtonViewProps) {
   const Icon = KIND_ICON[action.kind];
   return (
     <button
@@ -97,7 +86,7 @@ function ButtonView({
       onClick={() => action.enabled && onPress()}
       className={cn(
         'flex h-touch w-full min-w-0 shrink-0 items-center rounded-lg font-medium',
-        inline === undefined ? 'gap-2 px-3 text-md' : 'gap-1.5 px-2 text-sm',
+        'gap-2 px-3 text-md',
         KIND_CLASS[action.kind],
         !action.enabled && 'cursor-default',
         className,
@@ -108,7 +97,7 @@ function ButtonView({
         strokeWidth={action.kind === 'feito' ? 3 : 1.75}
         className="size-icon shrink-0"
       />
-      {inline ?? <span className="truncate tabular-nums">{visibleText(habit, action)}</span>}
+      <span className="truncate tabular-nums">{visibleText(habit, action)}</span>
     </button>
   );
 }

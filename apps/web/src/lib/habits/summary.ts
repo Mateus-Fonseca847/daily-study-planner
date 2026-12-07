@@ -3,8 +3,8 @@ import { ptBR } from 'date-fns/locale';
 import type { Habit } from '@daily/shared';
 import { parseDayKey } from '../dates';
 import type { HabitContext } from './context';
-import { dayState, type DayState } from './engine';
-import { WEEKDAY_LABELS } from './repeat';
+import { dayState, ruleOn, type DayState } from './engine';
+import { describeRepeat, formatTimeOfDay, WEEKDAY_LABELS } from './repeat';
 
 /** “ter., 21 de out.”. */
 export function formatLongDay(date: string): string {
@@ -86,4 +86,16 @@ export function monthlySummary(
     months.set(key, entry);
   }
   return [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/** Resumo da regra em vigor: “Seg, qua e sex · 19h · meta 750 ml”. */
+export function habitSummary(habit: Habit, today: string): string {
+  const rule = ruleOn(habit, today) ?? habit.rules[0];
+  if (!rule) return '';
+  const parts = [describeRepeat(rule.repeat)];
+  if (rule.time) parts.push(formatTimeOfDay(rule.time.start));
+  if (habit.type === 'quantidade' && rule.target !== null) {
+    parts.push(`meta ${formatAmount(rule.target, habit.unit)}`);
+  }
+  return parts.join(' · ');
 }

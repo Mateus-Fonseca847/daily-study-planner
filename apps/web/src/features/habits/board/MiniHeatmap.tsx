@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Habit } from '@daily/shared';
 import { cn } from '../../../lib/cn';
-import type { HabitContext } from '../../../lib/habits';
+import { dayState, type HabitContext } from '../../../lib/habits';
 import { boardWeeks } from '../../../lib/habits/board';
 import { weekStart } from '../../../lib/habits/matrix';
 import { habitCellKind } from '../HabitHeatmap';
@@ -36,6 +36,8 @@ export function MiniHeatmap({ habit, ctx, date, weeks, cell }: MiniHeatmapProps)
       {columns.flat().map((day) => (
         <span
           key={day}
+          data-date={day}
+          data-state={dayState(habit, day, ctx)}
           className={cn(
             'rounded-board-heat',
             cellClass(habitCellKind(habit, day, ctx)),

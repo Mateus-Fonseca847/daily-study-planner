@@ -7,18 +7,19 @@ import type { HabitContext } from './context';
 import { dayState, targetOn, valueOn } from './engine';
 
 /*
- * Painel de marcação rápida (`/habitos`, visão “Painel”): todos os hábitos de uma vez, sem rolar.
- * Aqui só há contas puras; as medidas (em px) chegam já resolvidas dos tokens `--ds-board-*`.
+ * Painel de marcação rápida (`/habitos`): todos os hábitos de uma vez, cada um com o mini
+ * calendário e o check. Aqui só há contas puras; as medidas (em px) chegam já resolvidas dos
+ * tokens `--ds-board-*`.
  */
 
 /** Quantos dias para trás o seletor do Painel alcança (hoje = 0). */
 export const BOARD_MAX_DAYS_BACK = 7;
 /**
  * Até quantos hábitos o Painel encolhe para caber sem rolar. Acima disso os cartões ficam no
- * tamanho confortável (nível `completo`) e a página rola normalmente, sem paginação.
+ * tamanho confortável e a página rola normalmente, sem paginação.
  */
 export const BOARD_FIT_MAX_HABITS = 12;
-/** Teto de semanas do mini heatmap (meio ano): mais que isso não ajuda a marcar o dia. */
+/** Teto de semanas do mini calendário (meio ano): mais que isso não ajuda a marcar o dia. */
 export const BOARD_MAX_WEEKS = 26;
 
 /** Medidas do Painel em px (lidas dos tokens no navegador; fixas nos testes). */
@@ -35,24 +36,16 @@ export interface BoardMetrics {
   cardInnerGap: number;
   /** Altura da linha de cabeçalho (ícone, nome e chama). */
   headH: number;
-  /** Linha do nome no cartão `mini` (sem respiro): nome pequeno, chama e “…”. */
-  miniHeadH: number;
-  /** Alvo de toque do botão de check (`--ds-touch`): nunca encolhe abaixo disso. */
+  /** Alvo de toque do botão de check (`--ds-touch`). */
   touch: number;
-  /** Célula do mini heatmap: mínima, máxima e o vão. */
+  /** Célula do mini calendário: mínima, máxima e o vão. */
   heatCellMin: number;
   heatCellMax: number;
   heatGap: number;
-  /** Teto de colunas da grade. */
+  /** Piso e teto de colunas da grade (no celular, sempre 2). */
+  minColumns: number;
   maxColumns: number;
 }
-
-/**
- * Como o cartão se apresenta na altura que coube:
- * `completo` (cabeçalho, mini heatmap e check), `medio` (cabeçalho e check), `mini` (linha fina
- * com o nome e o check) ou `linha` (só o check, com o nome dentro: o mínimo, o alvo de toque).
- */
-export type BoardTier = 'completo' | 'medio' | 'mini' | 'linha';
 
 export interface BoardLayout {
   columns: number;
@@ -60,30 +53,25 @@ export interface BoardLayout {
   /** Tamanho de cada cartão (px). */
   cardW: number;
   cardH: number;
-  tier: BoardTier;
-  /** Célula do mini heatmap (px) e quantas semanas cabem (0 fora do `completo`). */
+  /** Célula do mini calendário (px) e quantas semanas cabem na largura. */
   heatCell: number;
   weeks: number;
   /** Coube tudo sem rolar; se não, a grade usa a altura confortável e a página rola. */
   fits: boolean;
 }
 
-const TIER_RANK: Record<BoardTier, number> = { linha: 0, mini: 1, medio: 2, completo: 3 };
-
-/** Altura fixa do cartão fora do heatmap: respiros, cabeçalho e o check. */
+/** Altura fixa do cartão fora do calendário: respiros, cabeçalho e o check. */
 const chromeH = (m: BoardMetrics): number => 2 * m.cardPad + m.headH + 2 * m.cardInnerGap + m.touch;
-/** Altura do mini heatmap com células de `cell` px. */
+/** Altura do mini calendário com células de `cell` px. */
 const heatH = (m: BoardMetrics, cell: number): number => 7 * cell + 6 * m.heatGap;
 
-/** Apresentação que cabe numa altura de cartão. */
-export function tierFor(cardH: number, m: BoardMetrics): BoardTier {
-  if (cardH >= chromeH(m) + heatH(m, m.heatCellMin)) return 'completo';
-  if (cardH >= 2 * m.cardPad + m.headH + m.cardInnerGap + m.touch) return 'medio';
-  if (cardH >= m.miniHeadH + m.touch) return 'mini';
-  return 'linha';
-}
+/**
+ * Menor cartão aceito: cabeçalho, o calendário com a célula mínima e o check do tamanho do alvo
+ * de toque. O calendário nunca some: sem espaço para isso, a página rola.
+ */
+export const minCardH = (m: BoardMetrics): number => chromeH(m) + heatH(m, m.heatCellMin);
 
-/** Célula e semanas do mini heatmap para um cartão `cardW × cardH` no nível `completo`. */
+/** Célula e semanas do mini calendário para um cartão `cardW × cardH`. */
 export function heatFor(
   cardW: number,
   cardH: number,
@@ -104,17 +92,16 @@ function shape(columns: number, count: number, width: number, height: number, m:
 }
 
 function finish(s: ReturnType<typeof shape>, fits: boolean, m: BoardMetrics): BoardLayout {
-  const tier = tierFor(s.cardH, m);
-  const heat = tier === 'completo' ? heatFor(s.cardW, s.cardH, m) : { cell: 0, weeks: 0 };
-  return { ...s, tier, heatCell: heat.cell, weeks: heat.weeks, fits };
+  const heat = heatFor(s.cardW, s.cardH, m);
+  return { ...s, heatCell: heat.cell, weeks: heat.weeks, fits };
 }
 
 /**
  * Grade do Painel para `habits` hábitos mais o cartão “+”, numa área `width × height` (px).
- * Entre as colunas possíveis (cartão ≥ largura mínima, até `maxColumns`) que cabem sem rolar
- * (cartão ≥ alvo de toque), prefere a apresentação mais rica, depois o cartão maior, depois mais
- * colunas. Sem nenhuma que caiba, ou com mais de `BOARD_FIT_MAX_HABITS` hábitos, usa o máximo de
- * colunas com a altura confortável e a página rola (sem paginação).
+ * Entre as colunas possíveis (de `minColumns` até `maxColumns`, cartão ≥ largura mínima) em que o cartão inteiro
+ * (com o calendário) cabe sem rolar, prefere o cartão maior, depois mais colunas. Sem nenhuma que
+ * caiba, ou com mais de `BOARD_FIT_MAX_HABITS` hábitos, usa o máximo de colunas com a altura
+ * confortável e a página rola (sem paginação).
  */
 export function boardLayout(
   habits: number,
@@ -123,20 +110,16 @@ export function boardLayout(
   m: BoardMetrics,
 ): BoardLayout {
   const n = Math.max(0, habits) + 1;
-  const widest = Math.max(
-    1,
-    Math.min(m.maxColumns, n, Math.floor((width + m.gap) / (m.cardMinW + m.gap))),
-  );
+  const fitW = Math.floor((width + m.gap) / (m.cardMinW + m.gap));
+  const narrowest = Math.max(1, Math.min(m.minColumns, m.maxColumns));
+  const widest = Math.max(narrowest, Math.min(m.maxColumns, n, fitW));
 
-  let best: { s: ReturnType<typeof shape>; rank: number; area: number } | null = null;
-  for (let columns = 1; habits <= BOARD_FIT_MAX_HABITS && columns <= widest; columns += 1) {
+  let best: { s: ReturnType<typeof shape>; area: number } | null = null;
+  for (let columns = narrowest; habits <= BOARD_FIT_MAX_HABITS && columns <= widest; columns += 1) {
     const s = shape(columns, n, width, height, m);
-    if (s.cardH < m.touch) continue;
-    const rank = TIER_RANK[tierFor(s.cardH, m)];
+    if (s.cardH < minCardH(m)) continue;
     const area = s.cardW * s.cardH;
-    if (!best || rank > best.rank || (rank === best.rank && area >= best.area)) {
-      best = { s, rank, area };
-    }
+    if (!best || area >= best.area) best = { s, area };
   }
   if (best) return finish(best.s, true, m);
 

@@ -229,7 +229,6 @@
   --spacing-board-pad: var(--ds-board-card-pad);
   --spacing-board-inner: var(--ds-board-inner-gap);
   --spacing-board-head: var(--ds-board-head-h);
-  --spacing-board-mini-head: var(--ds-board-mini-head-h);
   --spacing-board-heat-gap: var(--ds-board-heat-gap);
   --spacing-focus-gap: var(--ds-focus-gap);
   --spacing-focus-panel: var(--ds-focus-panel-w);
