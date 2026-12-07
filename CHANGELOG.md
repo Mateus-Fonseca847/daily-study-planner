@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado (Painel de hábitos)
+
+- **Painel de marcação rápida** em Hábitos (visão padrão; a Lista continua igual e a escolha fica no dispositivo): todos os hábitos numa grade que cabe na tela (até 12 sem rolar), com mini heatmap, chama e um check grande; água com progresso e +copo; seletor de dia (Hoje, Ontem, Anteontem, até 7 dias) e resumo “X de Y feitos”.
+
 ### Alterado (banco de dados)
 
 - **Perfil social e amizades aplicados na produção** (as 8 migrações de `supabase/migrations`, uma por vez, com as conferências de `docs/social-setup.md`). O histórico de migrações do projeto foi alinhado aos nomes dos arquivos.
