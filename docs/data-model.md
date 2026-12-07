@@ -58,16 +58,18 @@ Regras (em `apps/web/src/lib/data/rules.ts`):
 
 | Chave                                | Conteúdo                                                               |
 | ------------------------------------ | ---------------------------------------------------------------------- |
-| `daily:v6`                           | Envelope `{ app: "daily", version: 6, savedAt, data }` (formato atual) |
-| `daily:v5`, `daily:v5:pre-v6`        | Formato anterior e cópia antes de migrar; removidos 30 dias depois     |
+| `daily:v7`                           | Envelope `{ app: "daily", version: 7, savedAt, data }` (formato atual) |
+| `daily:v6`, `daily:v6:pre-v7`        | Formato anterior e cópia antes de migrar; removidos 30 dias depois     |
+| `daily:v5`, `daily:v5:pre-v6`        | Formato v5 e cópia antes de migrar; removidos 30 dias depois           |
 | `daily:v4`, `daily:v4:pre-v5`        | Formato v4 e cópia antes de migrar; removidos 30 dias depois           |
 | `daily:v3`, `daily:v3:pre-v4`        | Formato v3 e cópia antes de migrar; removidos 30 dias depois           |
-| `daily:v6:backup`                    | Último estado **válido** anterior à gravação mais recente              |
-| `daily:v6:corrupt`                   | Cópia do dado ilegível, guardada para recuperação manual               |
-| `daily:v6:migrated-at`               | Quando a última migração rodou (marca o prazo da limpeza)              |
+| `daily:v7:backup`                    | Último estado **válido** anterior à gravação mais recente              |
+| `daily:v7:corrupt`                   | Cópia do dado ilegível, guardada para recuperação manual               |
+| `daily:v7:migrated-at`               | Quando a última migração rodou (marca o prazo da limpeza)              |
 | `daily:v2`, `daily:v1`               | Formatos antigos: lidos uma vez na migração e **nunca alterados**      |
 | `daily:v2:pre-v3`, `daily:v1:pre-v2` | Cópia do original feita **antes** de migrar                            |
 | `daily:v2:focus`                     | Sessão de foco ativa (fora do snapshot e do backup; chave histórica)   |
+| `daily:push:<userId>`                | Lembretes push deste aparelho (fora do snapshot, do backup e da sync)  |
 
 A chave leva a versão do formato; o campo `version` do envelope dispara as migrações
 (`MIGRATIONS[n]` converte n → n+1). Arquivos exportados têm o mesmo formato do envelope.
@@ -82,7 +84,7 @@ A chave leva a versão do formato; o campo `version` do envelope dispara as migr
 ### Fluxo de carregamento
 
 ```
-getItem(daily:v6) ─ null ─▶ getItem(daily:v5) ─ null ─▶ getItem(daily:v4) ─ null ─▶ getItem(daily:v3) ─ null ─▶ getItem(daily:v2) ─ null ─▶ getItem(daily:v1) ─ null ─▶ vazio
+getItem(daily:v7) ─ null ─▶ getItem(daily:v6) ─ null ─▶ getItem(daily:v5) ─ null ─▶ getItem(daily:v4) ─ null ─▶ getItem(daily:v3) ─ null ─▶ getItem(daily:v2) ─ null ─▶ getItem(daily:v1) ─ null ─▶ vazio
         │ (v2 ou v1 presentes: guarda o original em :pre-v3 / :pre-v2, migra e grava em daily:v3)
         │
         ▼ parseEnvelope (JSON → versão → migração → zod)
@@ -346,6 +348,49 @@ Outras mudanças: `onboarding.achievementsSeededAt` (ISO local ou `null` = conce
 
 - Sem mudança no esquema do Supabase. App v5 diante de uma nuvem v6 fica em “Atualize o app” e não envia (compare-and-set por `revision`).
 - **Conflito:** qualquer que seja a escolha, as medalhas dos dois lados são unidas (`withAchievementsOf` em `lib/sync/engine.ts`): nível mais alto, data mais antiga de cada nível, destaque da versão escolhida (até 3); a concessão retroativa fica com a marca mais antiga. Escolher a nuvem com medalhas a mais no dispositivo reenvia a união no ciclo seguinte. Testes em `lib/sync/engine-v6.test.ts`.
+
+## Entidades da versão 7 (lembretes)
+
+| Campo        | Onde        | Tipo                         | Observação                                                                                         |
+| ------------ | ----------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `reminders?` | Compromisso | `{ beforeMin }[]`, até 3     | minutos antes do início (0 a 43 200 = 30 dias), sem repetidos; numa série vale para as ocorrências |
+| `reminder?`  | Hábito      | `{ time: "HH:mm", enabled }` | desligado guarda o horário; não é regra (mudar não cria regra nova nem reescreve o passado)        |
+
+Compromisso “dia inteiro” (prazo 23:59 ou meia-noite) lembra na hora padrão das preferências de notificação, `beforeMin` arredondado para dias.
+
+### Materialização (`lib/reminders`, puro)
+
+- `plan.ts` calcula os disparos dos **próximos 14 dias** (teto de 300): ocorrências pendentes (concluída, cancelada ou pulada não lembram; exceções valem), hábitos só em dia agendado, fora do descanso e ainda não cumpridos hoje. Ids estáveis: `tarefa:{eventoId}@{aaaa-mm-dd}:{antesMin}` (a data é a original da ocorrência) e `habito:{habitoId}:{aaaa-mm-dd}`.
+- `zone.ts` converte hora local → UTC no fuso IANA do aparelho (virada de mês e ano, bissexto; hora que não existe no horário de verão vai para depois do salto, hora repetida fica com a primeira).
+- O servidor não conhece tarefas nem hábitos: recebe só esta lista (`lembretes_sincronizar`). O título só vai se a pessoa ligou “Mostrar o título”.
+- `publisher.ts` publica com debounce de 2 s, de hora em hora e ao voltar a rede, só com login **e** o dispositivo ativado; o que falhar fica no outbox (`dirty` em `daily:push:<userId>`).
+
+### Migração v6 → v7
+
+1. Mesmo padrão: `daily:v6` → `daily:v6:pre-v7` (nunca reescrito), data em `daily:v7:migrated-at`, limpeza das chaves do v6 em 30 dias.
+2. Conversão: nenhuma (os campos novos são opcionais). Idempotente; exportar grava v7; importar aceita v1 a v7.
+
+| Versão | Mudança                                                            |
+| ------ | ------------------------------------------------------------------ |
+| 7      | `reminders` no compromisso, `reminder` no hábito; chave `daily:v7` |
+
+### Sincronização com o v7
+
+- Sem mudança no esquema do Supabase (`user_data` guarda o envelope como está). App v6 em cache diante de uma nuvem v7 fica em “Atualize o app” e não envia; ele também não lê `daily:v7` (grava só em `daily:v6`, que o v7 já não usa). Testes em `lib/sync/engine-v7.test.ts`.
+- Os lembretes publicados (tabela `reminders`) são derivados: cada aparelho ativado republica a partir dos próprios dados; o mais recente vence.
+
+## Supabase: lembretes push (Prompt 19)
+
+Só no servidor; configuração em `docs/push-setup.md`. Migrações `20261207000001`–`20261207000003` (reversões em `supabase/rollback/`, testes em `supabase/tests/push_security.test.sql`).
+
+| Tabela               | Colunas principais                                                                                               | Regras                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `push_subscriptions` | `endpoint` (https, único), `p256dh`, `auth`, `label`, `created_at`, `last_seen_at`, `last_success_at`            | até 10 por conta; o cliente lê só id, rótulo e datas; 404/410 na entrega apaga; 90 dias sem uso apaga |
+| `notification_prefs` | `tarefas`, `habitos`, `mostrar_titulo` (falso), `silencio_inicio/fim`, `fuso`, `hora_dia_inteiro` (09:00)        | categoria desligada apaga os pendentes dela; desligar o título apaga os títulos guardados             |
+| `reminders`          | PK (`user_id`, `id`), `kind`, `fire_at`, `title?`, `detail`, `url`, `status`, `failure`, `generation`, `sent_at` | 300 pendentes por geração (600 no total), 30 dias à frente; atraso > 15 min = `falhou`; silêncio adia |
+| `push_rate_limits`   | `user_id`, `action`, `window_start`, `count`                                                                     | limite por função (registrar, sincronizar, preferências, teste)                                       |
+
+Escritas só pelas funções `push_*`, `lembretes_*` e `prefs_salvar` (SECURITY DEFINER, `search_path` vazio); coleta e resultado (`lembretes_coletar_vencidos`, `lembretes_registrar_resultado`) só para `service_role`, usadas pela Edge Function `send-due-reminders`. Tudo cai em cascata com a conta.
 
 ## Supabase: perfil social (fundação, Prompt 15)
 
