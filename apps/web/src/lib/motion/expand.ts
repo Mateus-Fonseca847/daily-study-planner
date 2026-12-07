@@ -36,10 +36,11 @@ export const transformCss = (t: FlipTransform): string =>
 export const scaledRadius = (radius: number, t: FlipTransform): string =>
   `${round(radius / t.scaleX)}px / ${round(radius / t.scaleY)}px`;
 
-export interface ExpandFrame {
+/** Tipo (não interface) para caber em `Keyframe` da Web Animations API. */
+export type ExpandFrame = {
   transform: string;
   borderRadius: string;
-}
+};
 
 /** Quadros de abrir: do cartão (`from`, raio `fromRadius`) até a tela (`to`, raio `toRadius`). */
 export function expandKeyframes(

@@ -1,5 +1,5 @@
 import { useUi } from '../../lib/ui-store';
-import { HabitFormModal } from '../../features/habits/HabitFormModal';
+import { HabitScreen } from '../../features/habits/screen/HabitScreen';
 import { FocusLogModal } from '../../features/focus/FocusLogModal';
 import { TaskPanel } from '../../features/tasks/TaskPanel';
 import { SubjectDeleteModal, SubjectFormModal } from './SubjectModals';
@@ -23,7 +23,14 @@ export function ModalHost() {
     case 'subject':
       return <SubjectFormModal subject={modal.subject} onClose={close} />;
     case 'habit':
-      return <HabitFormModal habit={modal.habit} onClose={close} />;
+      return (
+        <HabitScreen
+          key={modal.habit?.id ?? 'novo'}
+          habit={modal.habit}
+          origin={modal.origin}
+          onClose={close}
+        />
+      );
     case 'subject-delete':
       return <SubjectDeleteModal subject={modal.subject} onClose={close} />;
     case 'focus-log':

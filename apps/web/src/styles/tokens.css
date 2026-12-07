@@ -451,6 +451,15 @@
   --ds-slide-distance: 1.5rem;
   --ds-slide-duration: 180ms;
   --ds-fade-duration: 120ms;
+
+  /* Tela do hábito (Prompt 18.1): o cartão se expande até a tela e recolhe ao fechar. */
+  --ds-habit-screen-w: 32.5rem;
+  --ds-habit-screen-radius: 1.25rem;
+  --ds-expand-duration: 320ms;
+  --ds-collapse-duration: 260ms;
+  --ds-expand-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Fração da abertura em que o conteúdo começa a aparecer (texto não distorce na escala). */
+  --ds-expand-content-at: 0.55;
 }
 
 /*
