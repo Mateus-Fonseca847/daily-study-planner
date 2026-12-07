@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'pill' | 'icon' | 'tile';
+type Variant = 'primary' | 'secondary' | 'outline' | 'danger' | 'pill' | 'icon' | 'tile';
 type IconSize = 'xs' | 'sm' | 'md';
 
 const BASE =
@@ -15,6 +15,9 @@ const VARIANTS: Record<Variant, string> = {
   /** Igual ao secundário, em 13 px (como o botão da topbar na referência). */
   outline:
     'h-control rounded-full border-hair border-line-strong bg-transparent px-4 text-base text-fg hover:bg-hover coarse:min-h-touch',
+  /** Ação destrutiva (excluir): contorno e texto na cor de perigo, nos dois temas. */
+  danger:
+    'h-control rounded-full border-hair border-danger bg-transparent px-4 text-md font-semibold text-danger hover:bg-hover coarse:min-h-touch',
   pill: 'h-create w-create-btn rounded-full bg-pill px-4 text-nav font-semibold text-pill-fg hover:brightness-95',
   icon: 'rounded-full bg-surface text-fg hover:brightness-125',
   tile: 'rounded-md bg-hover text-soft hover:text-fg',
