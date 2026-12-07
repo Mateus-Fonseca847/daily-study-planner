@@ -32,8 +32,9 @@ function ExamRow({ exam, now }: { exam: Exam; now: Date }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex flex-col gap-3 rounded-xl border-hair bg-surface p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      {/* No celular, título em cima e contagem + ações embaixo (o título não espreme). */}
+      <div className="flex items-start justify-between gap-4 phone:flex-col phone:gap-2">
+        <div className="min-w-0 phone:w-full">
           <h3 className="truncate text-md font-semibold">{exam.title}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 text-base text-muted">
             <SubjectLabel subject={subject} />
@@ -41,8 +42,8 @@ function ExamRow({ exam, now }: { exam: Exam; now: Date }) {
             {exam.status !== 'pendente' && <span>{EVENT_STATUS_LABEL[exam.status]}</span>}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="rounded-full bg-hover px-3 py-1 text-base font-medium">
+        <div className="flex shrink-0 items-center gap-3 phone:w-full">
+          <span className="rounded-full bg-hover px-3 py-1 text-base font-medium phone:mr-auto">
             {formatCountdown(start, now)}
           </span>
           <Button
