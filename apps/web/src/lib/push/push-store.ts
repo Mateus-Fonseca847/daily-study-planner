@@ -91,8 +91,9 @@ export const usePush = create<PushState & PushActions>()((set, get) => {
       await task();
     } catch (error) {
       const e = toPushError(error);
+      // Sem a infraestrutura, o aviso fixo da seção já diz tudo (sem repetir num erro).
       if (e.kind === 'indisponivel') set({ availability: 'indisponivel' });
-      set({ error: e.message });
+      else set({ error: e.message });
     } finally {
       set({ busy: false });
     }
