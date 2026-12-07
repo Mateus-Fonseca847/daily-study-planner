@@ -299,7 +299,11 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
               icon: XCircle,
               onSelect: () => cancelEventWithUndo(event.id),
             },
-        { label: 'Excluir', icon: Trash2, onSelect: () => requestDelete() },
+        {
+          label: event.type === 'prova' ? 'Excluir permanentemente' : 'Excluir',
+          icon: Trash2,
+          onSelect: () => requestDelete(),
+        },
       ]
     : [];
 

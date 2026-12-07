@@ -1,20 +1,23 @@
 import { useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { FileCheck2, Pencil, Plus } from 'lucide-react';
+import { FileCheck2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { isExam, subtaskProgress, type Exam } from '@daily/shared';
 import { PageShell } from '../../components/layout/PageShell';
 import { Button } from '../../components/ui/Button';
+import { DangerDialog } from '../../components/ui/DangerDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { SubjectLabel } from '../../components/ui/SubjectLabel';
 import { Tabs } from '../../components/ui/Tabs';
+import { deleteEventWithUndo } from '../../lib/data/actions';
 import { useData } from '../../lib/data/app-store';
 import { formatCountdown } from '../../lib/data/countdown';
 import { EVENT_STATUS_LABEL } from '../../lib/event-meta';
 import { appNow } from '../../lib/fixture';
 import { toLocalIso } from '../../lib/dates';
 import { openEventForm } from '../../lib/ui-store';
+import { deleteSummary } from '../../lib/tasks/delete-text';
 
 type ExamTab = 'proximas' | 'passadas';
 const TABS = [
@@ -26,6 +29,7 @@ function ExamRow({ exam, now }: { exam: Exam; now: Date }) {
   const subject = useData((s) => s.subjects.find((x) => x.id === exam.subjectId));
   const progress = subtaskProgress(exam.subtasks);
   const start = parseISO(exam.start);
+  const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex flex-col gap-3 rounded-xl border-hair bg-surface p-4">
       <div className="flex items-start justify-between gap-4">
@@ -49,6 +53,14 @@ function ExamRow({ exam, now }: { exam: Exam; now: Date }) {
           >
             <Pencil aria-hidden strokeWidth={1.5} className="size-icon-sm" />
           </Button>
+          <Button
+            variant="tile"
+            size="sm"
+            aria-label={`Excluir permanentemente ${exam.title}`}
+            onClick={() => setConfirming(true)}
+          >
+            <Trash2 aria-hidden strokeWidth={1.5} className="size-icon-sm" />
+          </Button>
         </div>
       </div>
       <div className="flex items-center gap-3">
@@ -57,6 +69,20 @@ function ExamRow({ exam, now }: { exam: Exam; now: Date }) {
           {progress.done}/{progress.total} conteúdos
         </span>
       </div>
+      {confirming && (
+        <DangerDialog
+          title={`Excluir a prova “${exam.title}”?`}
+          confirmLabel="Excluir permanentemente"
+          onClose={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            deleteEventWithUndo(exam.id);
+          }}
+        >
+          <p>{deleteSummary(exam)}</p>
+          <p>Dá para desfazer pelo aviso por alguns segundos; depois, não há como recuperar.</p>
+        </DangerDialog>
+      )}
     </li>
   );
 }

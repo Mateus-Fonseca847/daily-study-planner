@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dataSnapshotSchema } from '@daily/shared';
-import { applySubjectDeletion, duplicateEventDraft, eventsOfSubject, removeEvents } from './rules';
+import { applySubjectDeletion, duplicateEventDraft, removeEvents } from './rules';
 import { timedTask, exam, makeSnapshot, snapshot, subject, task } from './test-utils';
 
 describe('applySubjectDeletion', () => {
@@ -24,23 +24,23 @@ describe('applySubjectDeletion', () => {
     expect(dataSnapshotSchema.safeParse(result).success).toBe(true);
   });
 
-  it('“mover eventos” reatribui todos à matéria de destino', () => {
-    const result = applySubjectDeletion(snapshot(), 'mat', {
-      kind: 'move-events',
-      toSubjectId: 'fis',
+  it('“manter” tira a matéria das provas e tarefas, que continuam existindo', () => {
+    const base = makeSnapshot({
+      subjects: [subject('mat'), subject('fis')],
+      events: [
+        exam('e1', 'mat'),
+        task('t1', { subjectId: 'mat' }),
+        task('t2', { subjectId: 'fis' }),
+      ],
     });
+    const result = applySubjectDeletion(base, 'mat', { kind: 'unlink-events' });
     expect(result.subjects.map((s) => s.id)).toEqual(['fis']);
-    expect(eventsOfSubject(result, 'fis')).toHaveLength(2);
+    expect(result.events.map((e) => [e.id, e.subjectId])).toEqual([
+      ['e1', null],
+      ['t1', null],
+      ['t2', 'fis'],
+    ]);
     expect(dataSnapshotSchema.safeParse(result).success).toBe(true);
-  });
-
-  it('rejeita destino inexistente ou igual à matéria excluída', () => {
-    expect(() =>
-      applySubjectDeletion(snapshot(), 'mat', { kind: 'move-events', toSubjectId: 'fantasma' }),
-    ).toThrow(/destino/);
-    expect(() =>
-      applySubjectDeletion(snapshot(), 'mat', { kind: 'move-events', toSubjectId: 'mat' }),
-    ).toThrow(/destino/);
   });
 });
 
@@ -100,13 +100,13 @@ describe('sessões de foco vinculadas', () => {
     expect(dataSnapshotSchema.safeParse(result).success).toBe(true);
   });
 
-  it('mover eventos leva as sessões para a nova matéria; apagar zera o vínculo', () => {
+  it('manter ou apagar os eventos: a sessão sempre perde o vínculo com a matéria', () => {
     const base = makeSnapshot({
       ...snapshot(),
       focusSessions: [session({ subjectId: 'mat' })],
     });
-    const moved = applySubjectDeletion(base, 'mat', { kind: 'move-events', toSubjectId: 'fis' });
-    expect(moved.focusSessions[0]?.subjectId).toBe('fis');
+    const kept = applySubjectDeletion(base, 'mat', { kind: 'unlink-events' });
+    expect(kept.focusSessions[0]?.subjectId).toBeNull();
     const deleted = applySubjectDeletion(base, 'mat', { kind: 'delete-events' });
     expect(deleted.focusSessions[0]?.subjectId).toBeNull();
     expect(dataSnapshotSchema.safeParse(deleted).success).toBe(true);
