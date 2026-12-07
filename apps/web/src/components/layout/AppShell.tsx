@@ -14,6 +14,7 @@ import { usePersistOnFirstData, useUpdateOffer } from '../../lib/pwa/use-pwa';
 import { ConflictDialog } from '../../features/account/ConflictDialog';
 import { AchievementsNavigator } from '../../features/profile/achievements/AchievementsNavigator';
 import { ModalHost } from '../forms/ModalHost';
+import { MoveHost } from '../../features/tasks/MoveHost';
 import { ToastRegion } from '../ui/ToastRegion';
 import { BottomBar } from './BottomBar';
 import { Fab } from './Fab';
@@ -103,6 +104,7 @@ export function AppShell() {
       {phone && !locked && moreOpen && <MoreSheet counts={counts} onClose={closeMore} />}
       <ConflictDialog />
       <ModalHost />
+      <MoveHost />
       <ToastRegion />
       <AchievementsNavigator />
     </>

@@ -4,6 +4,7 @@ import { ptBR } from 'date-fns/locale';
 import {
   BarChart3,
   CalendarClock,
+  CalendarRange,
   CircleDot,
   Clock3,
   Copy,
@@ -48,6 +49,7 @@ import {
   type EventFormErrors,
   type EventFormValues,
 } from '../../lib/forms/event-form';
+import { openMoveTo } from '../../lib/tasks/move-store';
 import { CompleteButton } from './CompleteButton';
 import { RepeatDialog } from './RepeatDialog';
 import { RepeatPicker } from './RepeatPicker';
@@ -265,6 +267,14 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
           label: 'Duplicar',
           icon: Copy,
           onSelect: () => duplicateEventWithToast(event.seriesId),
+        },
+        {
+          label: 'Mover para…',
+          icon: CalendarRange,
+          onSelect: () => {
+            onClose();
+            openMoveTo(event.id);
+          },
         },
         ...(event.type === 'prova'
           ? []

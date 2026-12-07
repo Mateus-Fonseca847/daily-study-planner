@@ -1,4 +1,7 @@
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { unionAchievements } from '../achievements/evaluate';
+import { EVENT_TYPE_META } from '../event-meta';
 import type { DataSnapshot } from '@daily/shared';
 import { useToasts } from '../toast-store';
 import type { Draft } from './repository';
@@ -125,5 +128,31 @@ export function deleteOccurrenceWithUndo(id: string, scope: EditScope): void {
 export function setRecurrenceWithUndo(eventId: string, recurrence: Recurrence | null): void {
   withUndo(recurrence ? 'Repetição definida' : 'Repetição removida', () =>
     useData.getState().setRecurrence(eventId, recurrence),
+  );
+}
+
+/** “Tarefa movida para 12 de dezembro, 14:00” (o toast é uma região viva: o leitor anuncia). */
+export function movedMessage(
+  event: Pick<StudyEvent, 'type' | 'start'>,
+  start: string,
+  withTime: boolean,
+): string {
+  const verb =
+    event.type === 'especial' ? 'Especial movido' : `${EVENT_TYPE_META[event.type].label} movida`;
+  const day = format(parseISO(start), "d 'de' MMMM", { locale: ptBR });
+  return `${verb} para ${day}${withTime ? `, ${start.slice(11, 16)}` : ''}`;
+}
+
+/** Move (arrastar ou “Mover para…”) com o escopo escolhido, com toast “Desfazer”. */
+export function moveEventWithUndo(
+  id: string,
+  scope: EditScope,
+  range: { start: string; end: string },
+): void {
+  const event = viewOf(id);
+  if (!event) return;
+  const withTime = range.start.slice(11, 16) !== event.start.slice(11, 16);
+  withUndo(movedMessage(event, range.start, withTime), () =>
+    useData.getState().moveEvent(id, scope, range, new Date()),
   );
 }
