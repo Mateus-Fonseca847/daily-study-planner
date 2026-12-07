@@ -61,7 +61,13 @@ export default defineConfig({
       command: `pnpm exec vite --port ${RESPONSIVE_PORT} --strictPort`,
       url: `http://localhost:${RESPONSIVE_PORT}`,
       reuseExistingServer: !process.env.CI,
-      env: { VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'test-key' },
+      env: {
+        VITE_SUPABASE_URL: 'http://localhost:54321',
+        VITE_SUPABASE_ANON_KEY: 'test-key',
+        // Chave pública VAPID de exemplo (os e2e do push simulam o navegador e o servidor).
+        VITE_VAPID_PUBLIC_KEY:
+          'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U',
+      },
     },
     {
       command: `pnpm exec vite build --outDir dist-pwa && node scripts/serve-dist.mjs dist-pwa ${PWA_PORT}`,
