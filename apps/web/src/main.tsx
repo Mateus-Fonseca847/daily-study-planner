@@ -7,6 +7,7 @@ import { App } from './App';
 import { startAchievements } from './lib/achievements/start';
 import { startAuth } from './lib/auth/auth-store';
 import { setupPwa } from './lib/pwa/register';
+import { startReminders } from './lib/reminders/publisher';
 import { installVisualViewport } from './lib/responsive/visual-viewport';
 import { startFriends } from './lib/social/friends-store';
 import { startSocial } from './lib/social/social-store';
@@ -21,6 +22,7 @@ startSync();
 startAchievements();
 startSocial();
 startFriends();
+startReminders();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado');

@@ -1,4 +1,5 @@
 import { resetFriends } from '../social/friends-store';
+import { forgetPush } from '../push/push-store';
 import { forgetSocial } from '../social/social-store';
 import type { DataSnapshot } from '@daily/shared';
 import { createInitialSnapshot } from '@daily/shared';
@@ -124,6 +125,8 @@ export async function signOutAndWipe(force = false): Promise<'ok' | 'unsynced'> 
     await engine.flush();
     if (!force && (await engine.isDirty())) return 'unsynced';
   }
+  // Ainda com a sessão: este aparelho para de receber lembretes desta conta.
+  await forgetPush(userId);
   await useAuth.getState().signOut();
   stop();
   if (userId) {
