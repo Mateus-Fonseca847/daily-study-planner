@@ -56,6 +56,9 @@ test('criar matéria → prova com 3 conteúdos → calendário → marcar 2 →
   // 5. Excluir (menu “…”) e desfazer.
   await reopened.getByRole('button', { name: 'Ações de Prova de Cálculo' }).click();
   await page.getByRole('menuitem', { name: 'Excluir' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Excluir a prova “Prova de Cálculo”?' });
+  await expect(confirm).toContainText('A prova e os seus 3 conteúdos serão apagados');
+  await confirm.getByRole('button', { name: 'Excluir permanentemente' }).click();
   await expect(page.getByRole('button', { name: /^Prova: Prova de Cálculo/ })).toHaveCount(0);
   const toast = page.getByRole('status').filter({ hasText: 'excluído' });
   await expect(toast).toBeVisible();
