@@ -18,7 +18,7 @@ import {
 import { z } from 'zod';
 import { toLocalIso } from '../dates';
 
-export const DATA_VERSION = 6;
+export const DATA_VERSION = 7;
 export const APP_ID = 'daily';
 
 export type ParseResult =
@@ -266,6 +266,14 @@ function migrateV5(data: unknown): unknown {
   };
 }
 
+/**
+ * v6 → v7: lembretes. Só acrescenta campos opcionais (`reminders` no compromisso e `reminder` no
+ * hábito), então nenhum dado muda: a migração só sobe a versão. Idempotente.
+ */
+function migrateV6(data: unknown): unknown {
+  return data;
+}
+
 interface MigrationContext {
   /** Relógio injetável: data de criação das metas padrão. */
   now: Date;
@@ -279,6 +287,7 @@ const MIGRATIONS: Record<number, (data: unknown, ctx: MigrationContext) => unkno
   3: (data) => migrateV3(data),
   4: (data) => migrateV4(data),
   5: (data) => migrateV5(data),
+  6: (data) => migrateV6(data),
 };
 
 /**

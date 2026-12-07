@@ -39,8 +39,9 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-export const STORAGE_KEY = 'daily:v6';
+export const STORAGE_KEY = 'daily:v7';
 /** Chaves dos formatos anteriores: lidas uma vez na migração e nunca mais alteradas. */
+export const LEGACY_V6_KEY = 'daily:v6';
 export const LEGACY_V5_KEY = 'daily:v5';
 export const LEGACY_V4_KEY = 'daily:v4';
 export const LEGACY_V3_KEY = 'daily:v3';
@@ -56,6 +57,8 @@ export const PRE_V4_KEY = `${LEGACY_V3_KEY}:pre-v4`;
 export const PRE_V5_KEY = `${LEGACY_V4_KEY}:pre-v5`;
 /** Cópia do dado v5 feita ANTES de migrar para o v6. */
 export const PRE_V6_KEY = `${LEGACY_V5_KEY}:pre-v6`;
+/** Cópia do dado v6 feita ANTES de migrar para o v7. */
+export const PRE_V7_KEY = `${LEGACY_V6_KEY}:pre-v7`;
 /**
  * Cópia feita antes de migrar a partir de cada versão (`daily:vN:pre-vN+1`): o que o app daquela
  * versão tinha salvo. Usada no “rebase” da sincronização.
@@ -66,13 +69,20 @@ export const PRE_MIGRATION_KEYS: Readonly<Record<number, string>> = {
   3: PRE_V4_KEY,
   4: PRE_V5_KEY,
   5: PRE_V6_KEY,
+  6: PRE_V7_KEY,
 };
 /** Quando a última migração de formato rodou (epoch ms): marca o prazo de limpeza. */
 export const MIGRATED_AT_KEY = `${STORAGE_KEY}:migrated-at`;
 /** Dias que as chaves dos formatos anteriores ficam guardadas depois da migração. */
 export const LEGACY_RETENTION_DAYS = 30;
-/** O que a limpeza remove: formatos v3 a v5, cópias pré-migração e marcas/backup antigos. */
+/** O que a limpeza remove: formatos v3 a v6, cópias pré-migração e marcas/backup antigos. */
 const LEGACY_CLEANUP_KEYS = [
+  LEGACY_V6_KEY,
+  PRE_V7_KEY,
+  `${LEGACY_V6_KEY}:backup`,
+  `${LEGACY_V6_KEY}:corrupt`,
+  `${LEGACY_V6_KEY}:migrated-at`,
+  `${LEGACY_V6_KEY}:pre-sync`,
   LEGACY_V5_KEY,
   PRE_V6_KEY,
   `${LEGACY_V5_KEY}:backup`,
@@ -89,7 +99,12 @@ const LEGACY_CLEANUP_KEYS = [
   PRE_V4_KEY,
 ] as const;
 /** Chaves de formatos anteriores que uma aba antiga ainda aberta pode gravar. */
-export const LEGACY_TAB_KEYS: readonly string[] = [LEGACY_V5_KEY, LEGACY_V4_KEY, LEGACY_V3_KEY];
+export const LEGACY_TAB_KEYS: readonly string[] = [
+  LEGACY_V6_KEY,
+  LEGACY_V5_KEY,
+  LEGACY_V4_KEY,
+  LEGACY_V3_KEY,
+];
 export const BACKUP_KEY = `${STORAGE_KEY}:backup`;
 export const CORRUPT_KEY = `${STORAGE_KEY}:corrupt`;
 /** Sessão de foco ativa (fora do snapshot e do backup; chave histórica, não mudou na v3). */
@@ -274,6 +289,7 @@ export class LocalStorageRepository implements DataRepository {
       return;
     }
     for (const [key, preKey] of [
+      [LEGACY_V6_KEY, PRE_V7_KEY],
       [LEGACY_V5_KEY, PRE_V6_KEY],
       [LEGACY_V4_KEY, PRE_V5_KEY],
       [LEGACY_V3_KEY, PRE_V4_KEY],

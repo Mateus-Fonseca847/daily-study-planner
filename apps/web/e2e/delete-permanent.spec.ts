@@ -58,7 +58,7 @@ const ESSAY = {
 
 const stored = (page: Page) =>
   page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('daily:v6')!).data;
+    const data = JSON.parse(localStorage.getItem('daily:v7')!).data;
     return {
       subjects: data.subjects.map((s: { id: string }) => s.id) as string[],
       events: data.events.map((e: { id: string; subjectId: string | null }) => [

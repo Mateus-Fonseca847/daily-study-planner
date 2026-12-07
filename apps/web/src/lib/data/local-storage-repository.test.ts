@@ -56,7 +56,7 @@ describe('LocalStorageRepository — persistência e versão', () => {
     const { repo, storage } = memoryRepo();
     repo.replaceAll(snapshot());
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}');
-    expect(STORAGE_KEY).toBe('daily:v6');
+    expect(STORAGE_KEY).toBe('daily:v7');
     expect(saved).toMatchObject({ app: 'daily', version: DATA_VERSION });
 
     const reopened = new LocalStorageRepository(storage);

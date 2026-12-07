@@ -91,7 +91,7 @@ function paletteSnapshot() {
     }
   return {
     app: 'daily',
-    version: 6,
+    version: 7,
     savedAt: today.toISOString(),
     data: {
       subjects: PALETTE_KEYS.map((color) => ({
@@ -454,7 +454,7 @@ try {
     if (paletteMode)
       await context.addInitScript(
         (snap) => {
-          localStorage.setItem('daily:v6', JSON.stringify(snap.data));
+          localStorage.setItem('daily:v7', JSON.stringify(snap.data));
           localStorage.setItem('daily:theme', snap.theme);
         },
         { data: paletteSnapshot(), theme: theme === 'light' ? 'claro' : 'escuro' },

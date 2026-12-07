@@ -4,7 +4,7 @@ import { manualHabit, seedSnapshot } from './helpers';
 /** Terça-feira, 10/11/2026. */
 const NOW = new Date('2026-11-10T10:30:00');
 const stored = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('daily:v6') ?? '{}').data);
+  page.evaluate(() => JSON.parse(localStorage.getItem('daily:v7') ?? '{}').data);
 
 /** Quadros de todas as animações da tela (para saber se houve expansão por `transform`). */
 const screenFrames = (page: Page) =>
