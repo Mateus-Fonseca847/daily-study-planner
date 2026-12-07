@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { listenPushNavigation } from '../push/open-target';
 import { requestPersistentStorage } from './storage';
 import { usePwa, type BeforeInstallPromptEvent } from './pwa-store';
 
@@ -17,6 +18,7 @@ export function setupPwa(): void {
   });
 
   if (!import.meta.env.PROD) return;
+  listenPushNavigation();
   const update = registerSW({
     onNeedRefresh: () => usePwa.getState().setUpdate(() => update(true)),
   });

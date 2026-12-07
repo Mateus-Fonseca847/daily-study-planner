@@ -16,6 +16,7 @@ import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
+import { setPushNavigator } from './lib/push/open-target';
 
 const CALENDAR_PATH = '/calendario';
 
@@ -56,6 +57,8 @@ const routes: RouteObject[] = [
 ];
 
 const router = createBrowserRouter(routes);
+// O clique numa notificação navega pelo roteador (o bloqueio do Modo Foco continua valendo).
+setPushNavigator((url) => void router.navigate(url));
 
 export function App() {
   return <RouterProvider router={router} />;

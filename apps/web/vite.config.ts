@@ -7,7 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa';
  * URL pública do app, usada nas metas Open Graph e Twitter (que exigem endereço absoluto).
  * Endereço de produção na Vercel; `SITE_URL` no ambiente tem precedência (vazio = caminhos relativos).
  */
-const SITE_URL = (process.env.SITE_URL ?? 'https://dailystudyplanner.vercel.app').replace(/\/$/, '');
+const SITE_URL = (process.env.SITE_URL ?? 'https://dailystudyplanner.vercel.app').replace(
+  /\/$/,
+  '',
+);
 
 /** Mesmo valor de `--ds-color-bg` em `tokens.css` (o manifest não lê CSS). */
 const BG_COLOR = '#131313';
@@ -23,6 +26,11 @@ export default defineConfig({
     VitePWA({
       // “prompt”: a nova versão só entra quando o usuário aceita (nunca recarrega sozinho).
       registerType: 'prompt',
+      // Service worker próprio (`src/sw.ts`): o pré-cache é injetado no build e o arquivo também
+      // trata as notificações push dos lembretes. Comportamento de cache igual ao do generateSW.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       // O service worker só existe no build e no preview; `pnpm dev` não o registra.
       devOptions: { enabled: false },
       includeAssets: ['favicon.svg', 'favicon.ico', 'icons/apple-touch-icon.png'],
@@ -67,11 +75,9 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
-        // Pré-cache de todo o app shell; links diretos a qualquer rota caem no index.html.
+      injectManifest: {
+        // Pré-cache de todo o app shell; a navegação cai no index.html (registrado em `src/sw.ts`).
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
-        navigateFallback: '/index.html',
-        cleanupOutdatedCaches: true,
       },
     }),
   ],

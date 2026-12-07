@@ -5,5 +5,7 @@
     "jsx": "react-jsx",
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  // O service worker usa a lib WebWorker (incompatível com a DOM): `tsconfig.sw.json`.
+  "exclude": ["src/sw.ts", "src/lib/push/sw-handlers.ts"]
 }
