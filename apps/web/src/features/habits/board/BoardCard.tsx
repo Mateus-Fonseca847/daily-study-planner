@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   Archive,
   ArrowDown,
@@ -56,6 +56,8 @@ export function BoardCard({
   const archiveHabit = useData((s) => s.archiveHabit);
   const reorderHabits = useData((s) => s.reorderHabits);
   const Icon = HABIT_ICON_COMPONENT[habit.icon];
+  const bodyRef = useRef<HTMLButtonElement>(null);
+  const open = () => openHabitForm(habit, bodyRef.current);
   const streak = useMemo(() => streaks(habit, ctx).current, [habit, ctx]);
 
   const scheduled = dayState(habit, date, ctx) !== 'nao-agendado';
@@ -85,7 +87,7 @@ export function BoardCard({
             },
           ]
         : []),
-    { label: 'Editar hábito', icon: Pencil, onSelect: () => openHabitForm(habit) },
+    { label: 'Editar hábito', icon: Pencil, onSelect: open },
     ...(position > 1 ? [{ label: 'Mover para antes', icon: ArrowUp, onSelect: move(-1) }] : []),
     ...(position < activeCount
       ? [{ label: 'Mover para depois', icon: ArrowDown, onSelect: move(1) }]
@@ -98,6 +100,7 @@ export function BoardCard({
   return (
     <section
       aria-label={habit.name}
+      data-expand-origin
       className={cn(
         'surface-glass relative flex min-w-0 flex-col gap-board-inner rounded-card-sm p-board-pad',
         habitColorClass(habit.color),
@@ -105,10 +108,11 @@ export function BoardCard({
       style={{ height: layout.cardH }}
     >
       <button
+        ref={bodyRef}
         type="button"
         aria-label={`Editar ${habit.name}`}
         title={habit.name}
-        onClick={() => openHabitForm(habit)}
+        onClick={open}
         className="flex min-h-0 flex-1 flex-col gap-board-inner rounded-md text-md"
       >
         <span className="flex h-board-head w-full min-w-0 items-center gap-2 pr-touch-dense">

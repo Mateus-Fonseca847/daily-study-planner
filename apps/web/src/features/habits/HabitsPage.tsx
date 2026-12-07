@@ -57,7 +57,7 @@ export function HabitsPage() {
               : 'Crie o seu primeiro ou comece por uma sugestão; dá para editar tudo depois.'
           }
         >
-          <Button onClick={() => openHabitForm()}>
+          <Button onClick={(e) => openHabitForm(undefined, e.currentTarget)}>
             <Plus aria-hidden strokeWidth={1.5} className="size-icon" />
             Novo hábito
           </Button>
