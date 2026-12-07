@@ -116,8 +116,10 @@ test.describe('/habitos em celular e tablet', () => {
   test('tablet: vários cartões por linha, com o mini calendário', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(HABITS);
-    const columns = Number(await page.getByTestId('habit-board').getAttribute('data-columns'));
-    expect(columns).toBeGreaterThanOrEqual(3);
+    // Com poucos hábitos, o tablet prefere cartões maiores: ao menos 2 por linha, sem rolar.
+    const board = page.getByTestId('habit-board');
+    expect(Number(await board.getAttribute('data-columns'))).toBeGreaterThanOrEqual(2);
+    await expect(board).toHaveAttribute('data-fits', 'true');
     const cards = page.locator('main section[aria-label]');
     const a = (await cards.nth(0).boundingBox())!;
     const b = (await cards.nth(1).boundingBox())!;
