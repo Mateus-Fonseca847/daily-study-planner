@@ -54,76 +54,48 @@ test.describe('/habitos em celular e tablet', () => {
     });
   }
 
-  test('cabeçalho: select "12 meses" e "Novo hábito" dividem a linha sem estourar', async ({
-    page,
-  }) => {
+  test('cabeçalho: resumo e o dia do Painel dividem a linha sem estourar', async ({ page }) => {
     await page.setViewportSize({ width: 340, height: 740 });
     await page.goto(HABITS);
-    const select = page.getByRole('combobox', { name: 'Período' });
-    const button = page.getByRole('button', { name: 'Novo hábito' }).first();
-    await expect(select.locator('option').first()).toHaveText('12 meses');
-    const a = (await select.boundingBox())!;
-    const b = (await button.boundingBox())!;
+    const day = page.getByRole('combobox', { name: 'Dia do painel' });
+    const summary = page.getByTestId('board-summary');
+    await expect(day.locator('option').first()).toHaveText('Hoje');
+    const a = (await summary.boundingBox())!;
+    const b = (await day.boundingBox())!;
     expect(a.x + a.width).toBeLessThanOrEqual(b.x);
     expect(b.x + b.width).toBeLessThanOrEqual(340 - 16);
-    expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(2); // dividem a largura
-    expect(a.height).toBeGreaterThanOrEqual(44);
     expect(b.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('cartão em duas linhas: nome, repetição, check e menu de 44 px sem encostar no texto; sem as estatísticas', async ({
+  test('cartão: nome, chama, mini calendário e check de 44 px na largura toda', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 340, height: 740 });
     await page.goto(HABITS);
     const card = page.getByRole('region', { name: 'Luta', exact: true });
-    const title = (await card.getByRole('heading', { name: 'Luta' }).boundingBox())!;
-    const menu = (await card.getByRole('button', { name: 'Ações de Luta' }).boundingBox())!;
+    const box = (await card.boundingBox())!;
     const check = (await card.getByRole('checkbox', { name: 'Luta: feito hoje' }).boundingBox())!;
-    expect(menu.width).toBeGreaterThanOrEqual(44);
-    expect(menu.height).toBeGreaterThanOrEqual(44);
-    expect(check.width).toBeGreaterThanOrEqual(44);
-    expect(check.x + check.width).toBeLessThanOrEqual(menu.x); // check à esquerda do menu
-    expect(menu.x - (check.x + check.width)).toBeGreaterThanOrEqual(4); // com espaço entre eles
-    expect(title.x + title.width).toBeLessThanOrEqual(check.x); // o texto não encosta nos botões
-
-    // O cartão não mostra mais Sequência, Melhor e Taxa (fica só a chama ao lado do nome).
-    await expect(card.locator('dl')).toHaveCount(0);
+    const menu = (await card.getByRole('button', { name: 'Ações de Luta' }).boundingBox())!;
+    expect(check.height).toBeGreaterThanOrEqual(44);
+    expect(check.width).toBeGreaterThan(box.width * 0.8); // largura toda (menos o respiro)
+    expect(menu.width).toBeGreaterThanOrEqual(24); // denso, com a edição pelo corpo do cartão
+    expect(menu.y + menu.height).toBeLessThanOrEqual(check.y); // o menu fica no topo
     await expect(card.getByRole('img', { name: /^Sequência: / })).toBeVisible();
+    await expect(card.getByTestId('mini-heatmap')).toBeVisible();
   });
 
-  test('heatmap compacto: células de ~13 px, rótulos fora das células e começa na semana mais recente', async ({
-    page,
-  }) => {
+  test('celular: 2 cartões por linha, todos com o mini calendário', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(HABITS);
-    const card = page.getByRole('region', { name: 'Musculação', exact: true });
-    const cells = card.locator('[role="gridcell"][data-date]');
-    const size = (await cells.first().boundingBox())!;
-    expect(size.width).toBeGreaterThanOrEqual(12);
-    expect(size.width).toBeLessThanOrEqual(13.5);
-    expect(size.height).toBeLessThanOrEqual(13.5);
-
-    // Rolagem horizontal começa no fim (semana mais recente) e a barra é fina.
-    const scroller = card.locator('[data-scroll-x]').first();
-    const state = await scroller.evaluate((el) => ({
-      atEnd: Math.abs(el.scrollWidth - el.clientWidth - el.scrollLeft) <= 1,
-      wide: el.scrollWidth > el.clientWidth,
-      thin: getComputedStyle(el).scrollbarWidth,
-    }));
-    expect(state).toEqual({ atEnd: true, wide: true, thin: 'thin' });
-
-    // A coluna de rótulos (Seg, Qua, Sex) fica à esquerda da rolagem: nada sobre as células.
-    const labels = card.locator('div.compact\\:block span').filter({ hasText: /^(Seg|Qua|Sex)$/ });
-    await expect(labels).toHaveCount(3);
-    const scrollBox = (await scroller.boundingBox())!;
-    for (const i of [0, 1, 2]) {
-      const label = (await labels.nth(i).boundingBox())!;
-      expect(label.x + label.width).toBeLessThanOrEqual(scrollBox.x + 1);
-    }
-    // E cabem muito mais semanas do que antes (células de 24 px davam ~11).
-    const visibleWeeks = Math.floor(scrollBox.width / 16);
-    expect(visibleWeeks).toBeGreaterThanOrEqual(14);
+    await expect(page.getByTestId('habit-board')).toHaveAttribute('data-columns', '2');
+    const cards = page.locator('main section[aria-label]');
+    const count = await cards.count();
+    await expect(page.getByTestId('mini-heatmap')).toHaveCount(count);
+    const a = (await cards.nth(0).boundingBox())!;
+    const b = (await cards.nth(1).boundingBox())!;
+    expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1); // lado a lado
+    const cell = (await cards.first().locator('[data-date]').first().boundingBox())!;
+    expect(cell.width).toBeGreaterThanOrEqual(6);
   });
 
   test('o + e a barra inferior não cobrem o último cartão', async ({ page }) => {
@@ -141,23 +113,17 @@ test.describe('/habitos em celular e tablet', () => {
     expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   });
 
-  test('tablet: uma coluna, cabeçalho do cartão em duas linhas e mais semanas sem esticar', async ({
-    page,
-  }) => {
+  test('tablet: vários cartões por linha, com o mini calendário', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(HABITS);
+    // Com poucos hábitos, o tablet prefere cartões maiores: ao menos 2 por linha, sem rolar.
+    const board = page.getByTestId('habit-board');
+    expect(Number(await board.getAttribute('data-columns'))).toBeGreaterThanOrEqual(2);
+    await expect(board).toHaveAttribute('data-fits', 'true');
     const cards = page.locator('main section[aria-label]');
     const a = (await cards.nth(0).boundingBox())!;
     const b = (await cards.nth(1).boundingBox())!;
-    expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1); // empilhados
-    expect(b.y).toBeGreaterThan(a.y + a.height - 1);
-    const cell = (await cards
-      .first()
-      .locator('[role="gridcell"][data-date]')
-      .first()
-      .boundingBox())!;
-    expect(cell.width).toBeLessThanOrEqual(13.5); // não estica
-    const title = (await cards.first().getByRole('heading').boundingBox())!;
-    expect(title.width).toBeGreaterThan(120); // o nome não é truncado
+    expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+    await expect(cards.first().getByTestId('mini-heatmap')).toBeVisible();
   });
 });

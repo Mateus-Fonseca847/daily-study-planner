@@ -21,7 +21,7 @@ test.describe('Anel de foco dentro de painéis, modais e popovers', () => {
     await expectRingsInsidePanel(page);
   });
 
-  test('tarefa em edição/detalhe (prova), hábito, matéria, registrar tempo e dia do heatmap', async ({
+  test('tarefa em edição/detalhe (prova), hábito, matéria, registrar tempo e edição do hábito pelo Painel', async ({
     page,
   }) => {
     await seedSnapshot(page, {
@@ -72,14 +72,11 @@ test.describe('Anel de foco dentro de painéis, modais e popovers', () => {
     expect((await expectRingsInsideDialog(page, log, 5)).length).toBeGreaterThanOrEqual(3);
     await page.keyboard.press('Escape');
 
-    // Popover do dia no heatmap (descanso): Enter abre pelo teclado.
+    // Edição do hábito pelo corpo do cartão do Painel: Enter abre pelo teclado.
     await page.goto('/habitos');
-    const cell = page
-      .getByRole('region', { name: 'Leitura', exact: true })
-      .locator('[data-date="2026-11-09"]');
-    await cell.focus();
+    await page.getByRole('button', { name: 'Editar Leitura' }).focus();
     await page.keyboard.press('Enter');
-    const day = page.getByRole('dialog', { name: /^Leitura, / });
-    expect((await expectRingsInsideDialog(page, day, 6)).length).toBeGreaterThanOrEqual(3);
+    const edit = page.getByRole('dialog', { name: /Editar hábito/ });
+    expect((await expectRingsInsideDialog(page, edit, 6)).length).toBeGreaterThanOrEqual(3);
   });
 });

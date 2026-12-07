@@ -21,10 +21,7 @@ import {
   type RepeatMode,
 } from '../../lib/habits/form';
 import { WEEKDAY_LABELS } from '../../lib/habits/repeat';
-import {
-  HABIT_ICON_COMPONENT,
-  HABIT_ICON_LABEL,
-} from './habit-icons';
+import { HABIT_ICON_COMPONENT, HABIT_ICON_LABEL } from './habit-icons';
 
 const SOURCE_OPTIONS = [
   { value: 'manual', label: 'Manual (eu registro)' },

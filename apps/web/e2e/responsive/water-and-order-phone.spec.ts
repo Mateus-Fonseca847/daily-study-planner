@@ -25,26 +25,6 @@ async function createHabit(page: Page, name: string) {
   await expect(dialog).toHaveCount(0);
 }
 
-/** Arrasto de toque de verdade (CDP), em passos, de um ponto a outro. */
-async function touchDrag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
-  const cdp = await page.context().newCDPSession(page);
-  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', point?: { x: number; y: number }) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: point ? [{ x: point.x, y: point.y }] : [],
-    });
-  await send('touchStart', from);
-  const steps = 14;
-  for (let i = 1; i <= steps; i++) {
-    await send('touchMove', {
-      x: from.x + ((to.x - from.x) * i) / steps,
-      y: from.y + ((to.y - from.y) * i) / steps,
-    });
-    await page.waitForTimeout(16);
-  }
-  await send('touchEnd');
-}
-
 test.describe('Celular: água e reordenação', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: NOW });
@@ -79,28 +59,23 @@ test.describe('Celular: água e reordenação', () => {
     expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   });
 
-  test('a alça tem ≥ 44 px, touch-action none e reordena por toque', async ({ page }) => {
+  test('Painel: 2 por linha, check de 44 px e mover pelo menu “…” com toque', async ({ page }) => {
     await withoutAutoWater(page);
     await page.goto('/habitos');
     for (const name of ['Alfa', 'Beta', 'Gama']) await createHabit(page, name);
 
-    const handle = page.getByRole('button', { name: 'Reordenar Gama' });
-    await handle.scrollIntoViewIfNeeded();
-    const box = (await handle.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    expect(box.height).toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    expect(await handle.evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
+    const check = (await page.getByRole('checkbox', { name: 'Gama: feito hoje' }).boundingBox())!;
+    expect(check.height).toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
+    const [alfa, beta] = await page
+      .locator('section[aria-label]')
+      .evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().top));
+    expect(Math.abs(alfa! - beta!)).toBeLessThanOrEqual(1); // lado a lado
 
-    // Gama sobe uma posição: solta sobre o cabeçalho de “Beta”, o vizinho de cima.
-    const beta = (await page.getByRole('region', { name: 'Beta', exact: true }).boundingBox())!;
-    await touchDrag(
-      page,
-      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-      { x: box.x + box.width / 2, y: Math.max(beta.y, 0) + 40 },
-    );
-    expect(await sections(page)).toEqual(['Alfa', 'Gama', 'Beta']);
+    await page.getByRole('button', { name: 'Ações de Gama' }).tap();
+    await page.getByRole('menuitem', { name: 'Mover para antes' }).tap();
+    await expect.poll(() => sections(page)).toEqual(['Alfa', 'Gama', 'Beta']);
 
     await page.reload();
-    expect(await sections(page)).toEqual(['Alfa', 'Gama', 'Beta']);
+    await expect.poll(() => sections(page)).toEqual(['Alfa', 'Gama', 'Beta']);
   });
 });

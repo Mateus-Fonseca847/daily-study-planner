@@ -216,6 +216,24 @@
   --ds-habit-verde: var(--ds-palette-verde);
   --ds-habit-azul: var(--ds-palette-azul);
   --ds-heat-min: 0.4;
+  /* Painel de hábitos (docs/design/design-system.md → “25. Painel de hábitos”). O JS lê estas
+     medidas para calcular colunas, linhas e semanas (lib/habits/board.ts). */
+  --ds-board-gap: 0.5rem;
+  --ds-board-card-min-w: 9.5rem;
+  --ds-board-card-max-w: 22rem;
+  --ds-board-card-max-h: 16rem;
+  --ds-board-card-pad: 0.625rem;
+  --ds-board-inner-gap: 0.5rem;
+  --ds-board-head-h: 1.5rem;
+  --ds-board-heat-cell-min: 0.375rem;
+  --ds-board-heat-cell-max: 0.75rem;
+  --ds-board-heat-gap: 0.125rem;
+  --ds-board-heat-radius: 0.125rem;
+  --ds-board-min-cols: 1;
+  --ds-board-max-cols: 6;
+  /* “Tudo feito”: entrada curta do resumo (some com prefers-reduced-motion). */
+  --ds-board-cheer-duration: 400ms;
+  --ds-board-cheer-scale: 0.96;
   --ds-color-focus-frac: var(--ds-color-fg-muted);
   --ds-color-focus-sub: var(--ds-color-fg-soft);
 
@@ -559,6 +577,9 @@
     --ds-grid-label-w: 2.5rem;
     --ds-week-col-min-w: 5rem;
     --ds-week-head-h: 2.5rem;
+    /* Painel de hábitos: no celular, sempre 2 cartões por linha. */
+    --ds-board-min-cols: 2;
+    --ds-board-max-cols: 2;
   }
 }
 

@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Alterado (Hábitos viram um Painel)
+
+- **Hábitos é um Painel de marcação rápida**: todos os hábitos numa grade que cabe na tela (até 12 sem rolar no tablet e no desktop), cada um com mini calendário, chama e um check grande; no celular, 2 por linha, sempre com o calendário. Água com progresso e +copo; seletor de dia (Hoje, Ontem, Anteontem, até 7 dias) e resumo “X de Y feitos”.
+- Sai a lista com heatmap anual por hábito, o popover do dia e o arrastar para reordenar: a ordem muda pelo menu “…” (Mover para antes / depois) e o descanso é marcado no dia escolhido. Sai a dependência `@dnd-kit`.
+
 ### Alterado (banco de dados)
 
 - **Perfil social e amizades aplicados na produção** (as 8 migrações de `supabase/migrations`, uma por vez, com as conferências de `docs/social-setup.md`). O histórico de migrações do projeto foi alinhado aos nomes dos arquivos.

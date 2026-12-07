@@ -1,81 +1,66 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ArchiveRestore, Plus, Repeat, Trash2 } from 'lucide-react';
 import { PageShell } from '../../components/layout/PageShell';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Select } from '../../components/ui/Select';
+import { cn } from '../../lib/cn';
 import { deleteHabitWithUndo } from '../../lib/data/actions';
 import { useData } from '../../lib/data/app-store';
 import { shiftDay } from '../../lib/dates';
-import { usePhone } from '../../lib/responsive/use-media';
-import { firstDay } from '../../lib/habits';
+import { boardSummary } from '../../lib/habits/board';
 import { habitSuggestions } from '../../lib/habits/suggestions';
+import { habitSummary } from '../../lib/habits/summary';
+import { usePhone } from '../../lib/responsive/use-media';
 import { openHabitForm } from '../../lib/ui-store';
-import { habitSummary } from './HabitCard';
-import { SortableHabits } from './SortableHabits';
-import { cn } from '../../lib/cn';
+import { BoardDayPicker } from './board/BoardDayPicker';
+import { BoardSummaryText, HabitBoard } from './board/HabitBoard';
 import { habitColorClass, HABIT_ICON_COMPONENT } from './habit-icons';
 import { useHabitModel } from './useHabitModel';
 
-const LAST_12_MONTHS = 'ultimos-12-meses';
-
-/** Janela do heatmap: últimos 12 meses (até hoje) ou um ano civil inteiro. */
-export function periodRange(period: string, today: string): { from: string; to: string } {
-  if (period === LAST_12_MONTHS) return { from: shiftDay(today, -364), to: today };
-  return { from: `${period}-01-01`, to: `${period}-12-31` };
-}
-
-/** Anos com dados (do primeiro hábito até hoje), do mais recente para o mais antigo. */
-export function yearsWithData(starts: readonly string[], today: string): string[] {
-  const first = Number((starts.slice().sort()[0] ?? today).slice(0, 4));
-  const last = Number(today.slice(0, 4));
-  return Array.from({ length: last - first + 1 }, (_, i) => String(last - i));
-}
-
-/** Página `/habitos`: um cartão por hábito, com heatmap, sequência e taxa. */
+/**
+ * Página `/habitos`: o Painel de marcação rápida. Todos os hábitos ativos numa grade que cabe na
+ * tela, cada um com o mini calendário e o check; o seletor de dia vale para todos.
+ */
 export function HabitsPage() {
   const { now, today, habits, ctx } = useHabitModel();
   const createHabit = useData((s) => s.createHabit);
   const restoreHabit = useData((s) => s.restoreHabit);
   const waterGoalMl = useData((s) => s.preferences.waterGoalMl);
-  const [period, setPeriod] = useState(LAST_12_MONTHS);
+  const cupMl = useData((s) => s.preferences.cupMl);
   const phone = usePhone();
+  const [back, setBack] = useState(0);
 
   const active = habits.filter((h) => h.archivedAt === null);
   const archived = habits.filter((h) => h.archivedAt !== null);
-  const years = useMemo(() => yearsWithData(habits.map(firstDay), today), [habits, today]);
-  const { from, to } = periodRange(period, today);
-
-  const options = [
-    { value: LAST_12_MONTHS, label: phone ? '12 meses' : 'Últimos 12 meses' },
-    ...years.map((year) => ({ value: year, label: year })),
-  ];
+  const boardDate = shiftDay(today, -back);
+  const summary = boardSummary(active, boardDate, ctx);
 
   return (
     <PageShell
       title="Hábitos"
       actions={
-        <div className="flex items-center gap-3 phone:grid phone:grid-cols-2 phone:gap-2">
-          <Select
-            aria-label="Período"
-            value={period}
-            options={options}
-            className="w-menu phone:w-full phone:min-w-0"
-            onChange={(e) => setPeriod(e.target.value)}
-          />
-          <Button className="phone:min-w-0 phone:px-3" onClick={() => openHabitForm()}>
+        active.length > 0 && (
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 phone:flex-nowrap phone:gap-2">
+            <BoardSummaryText summary={summary} date={boardDate} today={today} short={phone} />
+            <BoardDayPicker today={today} back={back} onChange={setBack} compact={phone} />
+          </div>
+        )
+      }
+    >
+      {active.length === 0 ? (
+        <EmptyState
+          icon={Repeat}
+          title={archived.length > 0 ? 'Nenhum hábito ativo' : 'Nenhum hábito ainda'}
+          description={
+            archived.length > 0
+              ? 'Restaure um arquivado ou crie um novo; dá para começar por uma sugestão.'
+              : 'Crie o seu primeiro ou comece por uma sugestão; dá para editar tudo depois.'
+          }
+        >
+          <Button onClick={() => openHabitForm()}>
             <Plus aria-hidden strokeWidth={1.5} className="size-icon" />
             Novo hábito
           </Button>
-        </div>
-      }
-    >
-      {active.length === 0 && archived.length === 0 ? (
-        <EmptyState
-          icon={Repeat}
-          title="Nenhum hábito ainda"
-          description="Crie o seu primeiro ou comece por uma sugestão; dá para editar tudo depois."
-        >
           {habitSuggestions(waterGoalMl).map((suggestion) => (
             <Button
               key={suggestion.id}
@@ -87,7 +72,14 @@ export function HabitsPage() {
           ))}
         </EmptyState>
       ) : (
-        <SortableHabits habits={habits} ctx={ctx} now={now} from={from} to={to} />
+        <HabitBoard
+          habits={active}
+          all={habits}
+          ctx={ctx}
+          now={now}
+          date={boardDate}
+          cupMl={cupMl}
+        />
       )}
 
       {archived.length > 0 && (

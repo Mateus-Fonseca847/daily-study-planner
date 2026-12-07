@@ -223,20 +223,17 @@ test.describe('Celular: navegação, sheets e gestos', () => {
     await expect(title(page).locator('span').first()).toHaveText('Novembro 2026');
   });
 
-  test('Hábitos: tocar numa célula abre o sheet do dia com ‹ › para trocar de dia', async ({
+  test('Hábitos: tocar no check marca e o dia escolhido vale para o Painel inteiro', async ({
     page,
   }) => {
     await page.goto('/habitos?fixture=habits');
     const card = page.getByRole('region', { name: 'Musculação', exact: true });
-    await card.locator('[data-date="2026-11-09"]').tap();
-    const sheet = page.getByRole('dialog', { name: /Musculação, / });
-    await expect(sheet).toBeVisible();
-    await expect(sheet.locator('[aria-live="polite"]')).toContainText('9 de nov');
-    await sheet.getByRole('button', { name: 'Dia anterior' }).tap();
-    await expect(sheet.locator('[aria-live="polite"]')).toContainText('8 de nov');
-    await sheet.getByRole('button', { name: 'Próximo dia' }).tap();
-    await sheet.getByRole('button', { name: 'Próximo dia' }).tap();
-    await expect(sheet.locator('[aria-live="polite"]')).toContainText('10 de nov');
+    await expect(card.getByTestId('mini-heatmap')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Dia do painel' }).selectOption({ label: 'Ontem' });
+    const check = card.getByRole('checkbox', { name: /^Musculação: feito ontem/ });
+    const before = await check.getAttribute('aria-checked');
+    await check.tap();
+    await expect(check).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
   });
 
   test('Modo Foco: sessão travada some com a navegação e destrava segurando 3 s', async ({

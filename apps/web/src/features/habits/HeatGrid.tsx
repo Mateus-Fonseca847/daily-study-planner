@@ -21,7 +21,8 @@ const LEVEL_CLASS: Record<Level, string> = {
   4: 'heat-lvl-4',
 };
 
-const cellClass = (kind: CellKind): string =>
+/** Classe da célula por tipo (o heatmap anual e o mini heatmap do Painel usam as mesmas). */
+export const cellClass = (kind: CellKind): string =>
   kind === 'off'
     ? 'heat-off'
     : kind === 'future'

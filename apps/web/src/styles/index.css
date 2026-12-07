@@ -140,6 +140,7 @@
   --radius-lg: var(--ds-radius-lg);
   --radius-xl: var(--ds-radius-xl);
   --radius-heat: var(--ds-heat-radius);
+  --radius-board-heat: var(--ds-board-heat-radius);
   --radius-card: var(--ds-radius-card);
   --radius-card-sm: var(--ds-radius-card-sm);
   --radius-full: var(--ds-radius-full);
@@ -224,6 +225,11 @@
   --spacing-heat-legend: var(--ds-heat-legend-size);
   --spacing-heat-label: var(--ds-heat-label-w);
   --spacing-heat-label-ext: var(--ds-heat-label-ext-w);
+  --spacing-board-gap: var(--ds-board-gap);
+  --spacing-board-pad: var(--ds-board-card-pad);
+  --spacing-board-inner: var(--ds-board-inner-gap);
+  --spacing-board-head: var(--ds-board-head-h);
+  --spacing-board-heat-gap: var(--ds-board-heat-gap);
   --spacing-focus-gap: var(--ds-focus-gap);
   --spacing-focus-panel: var(--ds-focus-panel-w);
   --spacing-focus-row: var(--ds-focus-row-h);
@@ -536,6 +542,23 @@
 }
 @utility heat-lvl-4 {
   background-color: color-mix(in srgb, var(--habit) var(--ds-heat-mix-4), var(--ds-color-heat-0));
+}
+/* Painel de hábitos: o dia escolhido no mini heatmap (contorno de 1 px na cor do texto, por fora). */
+@utility heat-selected {
+  outline: var(--ds-border-w) solid var(--ds-color-fg);
+  outline-offset: var(--ds-border-w);
+}
+/* Painel de hábitos: entrada curta do “Tudo feito” (sem movimento com prefers-reduced-motion). */
+@keyframes board-cheer {
+  from {
+    opacity: 0;
+    transform: scale(var(--ds-board-cheer-scale));
+  }
+}
+@utility board-cheer {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: board-cheer var(--ds-board-cheer-duration) ease-out;
+  }
 }
 /* Hoje: contorno de 1 px na cor do texto. */
 @utility heat-today {
