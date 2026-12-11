@@ -6,10 +6,13 @@ import {
   changeLabel,
   consistency,
   habitInsights,
+  monthConsistency,
   monthlyTrend,
+  monthShareDays,
   nextMilestone,
   periodRange,
   previousRange,
+  recentMonths,
   records,
   weekdayFrequency,
 } from './insights';
@@ -239,5 +242,32 @@ describe('habitInsights', () => {
     expect(insights.change).toBe(97);
     expect(insights.weekdays).toHaveLength(7);
     expect(insights.trend).toHaveLength(6);
+  });
+});
+
+describe('mês para compartilhar', () => {
+  it('estados do mês: feito, previsto, descanso, fora da agenda e futuro', () => {
+    const h = habit({}, { kind: 'dias-da-semana', days: [1, 2, 3, 4, 5] }, '2026-10-01');
+    const ctx = ctxOf(['2026-11-02'], { restDays: [{ habitId: 'h', date: '2026-11-03' }] });
+    const days = monthShareDays(h, ctx, '2026-11');
+    expect(Object.keys(days)).toHaveLength(30);
+    expect(days['2026-11-02']).toBe('feito');
+    expect(days['2026-11-03']).toBe('descanso');
+    expect(days['2026-11-04']).toBe('previsto');
+    expect(days['2026-11-01']).toBe('fora'); // domingo
+    expect(days['2026-11-20']).toBe('futuro');
+  });
+
+  it('constância do mês atual vai só até hoje', () => {
+    const h = habit({}, EVERY_DAY, '2026-10-01');
+    expect(monthConsistency(h, ctxOf(lastDays(9, '2026-11-09')), '2026-11')).toEqual({
+      done: 9,
+      scheduled: 9,
+      percent: 100,
+    });
+  });
+
+  it('últimos meses, atravessando o ano', () => {
+    expect(recentMonths('2026-02-10', 4)).toEqual(['2026-02', '2026-01', '2025-12', '2025-11']);
   });
 });

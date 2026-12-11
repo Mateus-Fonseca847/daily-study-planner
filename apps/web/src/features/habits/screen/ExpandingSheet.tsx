@@ -65,12 +65,7 @@ export function ExpandingSheet({
 }: ExpandingSheetProps) {
   return createPortal(
     <div className={cn('fixed inset-0 z-50', !phone && 'grid place-items-center p-4')}>
-      <div
-        ref={scrimRef}
-        aria-hidden
-        className="absolute inset-0 bg-scrim"
-        onClick={onDismiss}
-      />
+      <div ref={scrimRef} aria-hidden className="absolute inset-0 bg-scrim" onClick={onDismiss} />
       <div
         ref={panelRef}
         role="dialog"

@@ -3,6 +3,7 @@ import {
   Archive,
   ArrowDown,
   ArrowUp,
+  BarChart3,
   BellRing,
   Copy,
   Moon,
@@ -19,7 +20,7 @@ import { dayState, streaks, type HabitContext } from '../../../lib/habits';
 import type { BoardLayout } from '../../../lib/habits/board';
 import { activePosition, stepActiveHabit } from '../../../lib/habits/order';
 import { formatDays } from '../../../lib/stats/format';
-import { openHabitForm } from '../../../lib/ui-store';
+import { openHabitForm, openHabitInsights } from '../../../lib/ui-store';
 import { habitColorClass, HABIT_ICON_COMPONENT } from '../habit-icons';
 import { StreakFlame } from '../StreakFlame';
 import { BoardCheck } from './BoardCheck';
@@ -91,6 +92,11 @@ export function BoardCard({
           ]
         : []),
     { label: 'Editar hábito', icon: Pencil, onSelect: open },
+    {
+      label: 'Estatísticas',
+      icon: BarChart3,
+      onSelect: () => openHabitInsights(habit.id, bodyRef.current),
+    },
     { label: 'Lembrete…', icon: BellRing, onSelect: () => setReminderOpen(true) },
     ...(position > 1 ? [{ label: 'Mover para antes', icon: ArrowUp, onSelect: move(-1) }] : []),
     ...(position < activeCount
@@ -119,7 +125,7 @@ export function BoardCard({
         onClick={open}
         className="flex min-h-0 flex-1 flex-col gap-board-inner rounded-md text-md"
       >
-        <span className="flex h-board-head w-full min-w-0 items-center gap-2 pr-touch-dense">
+        <span className="flex h-board-head w-full min-w-0 items-center gap-2 pr-board-actions">
           <Icon aria-hidden strokeWidth={1.5} className="habit-text size-icon shrink-0" />
           <span className="min-w-0 flex-1 truncate text-left">{habit.name}</span>
           <StreakFlame days={streak} />
@@ -134,7 +140,17 @@ export function BoardCard({
           />
         </span>
       </button>
-      <span className="absolute top-board-pad right-board-pad">
+      <span className="absolute top-board-pad right-board-pad flex items-center">
+        <button
+          type="button"
+          aria-label={`Estatísticas de ${habit.name}`}
+          title="Estatísticas"
+          data-touch="dense"
+          onClick={(e) => openHabitInsights(habit.id, e.currentTarget)}
+          className="inline-flex size-touch-dense shrink-0 items-center justify-center rounded-full text-soft hover:text-fg"
+        >
+          <BarChart3 aria-hidden strokeWidth={1.5} className="size-icon-sm" />
+        </button>
         <Menu
           label={`Ações de ${habit.name}`}
           align="end"

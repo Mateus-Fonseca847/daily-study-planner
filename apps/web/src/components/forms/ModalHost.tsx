@@ -1,4 +1,5 @@
 import { useUi } from '../../lib/ui-store';
+import { HabitInsightsScreen } from '../../features/habits/insights/HabitInsightsScreen';
 import { HabitScreen } from '../../features/habits/screen/HabitScreen';
 import { FocusLogModal } from '../../features/focus/FocusLogModal';
 import { TaskPanel } from '../../features/tasks/TaskPanel';
@@ -27,6 +28,15 @@ export function ModalHost() {
         <HabitScreen
           key={modal.habit?.id ?? 'novo'}
           habit={modal.habit}
+          origin={modal.origin}
+          onClose={close}
+        />
+      );
+    case 'habit-insights':
+      return (
+        <HabitInsightsScreen
+          key={modal.habitId}
+          habitId={modal.habitId}
           origin={modal.origin}
           onClose={close}
         />

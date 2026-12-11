@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { BellRing, Check, Repeat, Target, Trash2, X } from 'lucide-react';
+import { BarChart3, BellRing, Check, Repeat, Share2, Target, Trash2, X } from 'lucide-react';
 import type { Habit, HabitSource } from '@daily/shared';
 import { Button } from '../../../components/ui/Button';
 import { DangerDialog } from '../../../components/ui/DangerDialog';
@@ -22,6 +22,8 @@ import {
 import { WEEKDAY_LABELS } from '../../../lib/habits/repeat';
 import { formChanged } from '../../../lib/habits/screen';
 import { useHabitModel } from '../useHabitModel';
+import { openHabitInsights } from '../../../lib/ui-store';
+import { ShareMonthDialog } from '../insights/ShareMonthDialog';
 import { ColorRow } from './ColorRow';
 import { ExpandingSheet, useExpandingSheet } from './ExpandingSheet';
 import { IconButton } from './IconButton';
@@ -73,7 +75,7 @@ export function HabitScreen({ habit, origin, onClose }: HabitScreenProps) {
   );
   const [form, setForm] = useState<HabitFormState>(initial);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
+  const [confirm, setConfirm] = useState<'discard' | 'delete' | 'share' | null>(null);
   const editing = habit !== undefined;
   const ids = {
     title: useId(),
@@ -129,6 +131,9 @@ export function HabitScreen({ habit, origin, onClose }: HabitScreenProps) {
       onDismiss={dismiss}
       overlays={
         <>
+          {confirm === 'share' && habit && (
+            <ShareMonthDialog habit={habit} ctx={ctx} onClose={() => setConfirm(null)} />
+          )}
           {confirm === 'discard' && (
             <Modal
               title="Descartar alterações?"
@@ -201,6 +206,23 @@ export function HabitScreen({ habit, origin, onClose }: HabitScreenProps) {
         className="scroll-body flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-sheet-x py-4"
       >
         <HabitPreview habit={habit} color={form.color} ctx={ctx} today={today} />
+        {habit && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              variant="secondary"
+              disabled={dirty}
+              title={dirty ? 'Salve as alterações primeiro' : undefined}
+              onClick={() => openHabitInsights(habit.id, origin)}
+            >
+              <BarChart3 aria-hidden strokeWidth={1.5} className="size-icon-sm" />
+              Estatísticas
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirm('share')}>
+              <Share2 aria-hidden strokeWidth={1.5} className="size-icon-sm" />
+              Compartilhar
+            </Button>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">

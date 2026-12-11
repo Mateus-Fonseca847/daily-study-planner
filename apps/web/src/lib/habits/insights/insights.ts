@@ -252,3 +252,43 @@ export function changeLabel(delta: number | null, period: InsightPeriod): string
   const abs = Math.abs(delta);
   return `${sign}${abs} ${abs === 1 ? 'ponto' : 'pontos'} vs. ${label} anteriores`;
 }
+
+/** Estado de cada dia do mês para a imagem de compartilhar. */
+export function monthShareDays(
+  habit: Habit,
+  ctx: HabitContext,
+  month: string,
+): Record<string, 'feito' | 'previsto' | 'descanso' | 'fora' | 'futuro'> {
+  const days: Record<string, 'feito' | 'previsto' | 'descanso' | 'fora' | 'futuro'> = {};
+  for (let day = `${month}-01`; day.startsWith(month); day = shiftDay(day, 1)) {
+    const state = dayState(habit, day, ctx);
+    days[day] =
+      state === 'feito'
+        ? 'feito'
+        : state === 'descanso'
+          ? 'descanso'
+          : state === 'nao-agendado'
+            ? 'fora'
+            : state === 'futuro'
+              ? 'futuro'
+              : 'previsto';
+  }
+  return days;
+}
+
+/** Constância do mês (até hoje, se for o mês atual). */
+export function monthConsistency(habit: Habit, ctx: HabitContext, month: string): Ratio {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  const last = shiftDay(next, -1);
+  return consistency(habit, ctx, { from: `${month}-01`, to: last < ctx.today ? last : ctx.today });
+}
+
+/** Os últimos `count` meses (`yyyy-MM`), do atual para trás. */
+export function recentMonths(today: string, count: number): string[] {
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  return Array.from({ length: count }, (_, back) => {
+    const index = y * 12 + (m - 1) - back;
+    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+  });
+}

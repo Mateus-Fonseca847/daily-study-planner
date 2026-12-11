@@ -6,6 +6,7 @@ export type ModalState =
   | { kind: 'event'; eventId?: string; type?: EventType; date?: string; time?: string }
   | { kind: 'subject'; subject?: Subject }
   | { kind: 'habit'; habit?: Habit; origin?: HTMLElement }
+  | { kind: 'habit-insights'; habitId: string; origin?: HTMLElement }
   | { kind: 'subject-delete'; subject: Subject }
   | { kind: 'focus-log' };
 
@@ -41,6 +42,10 @@ export const openHabitForm = (habit?: Habit, origin?: HTMLElement | null) =>
   useUi
     .getState()
     .open({ kind: 'habit', ...(habit ? { habit } : {}), ...(origin ? { origin } : {}) });
+
+/** Abre as estatísticas do hábito (saindo do cartão `origin`, como a tela do hábito). */
+export const openHabitInsights = (habitId: string, origin?: HTMLElement | null) =>
+  useUi.getState().open({ kind: 'habit-insights', habitId, ...(origin ? { origin } : {}) });
 
 /** Registrar tempo de foco à mão (Perfil e Modo Foco). */
 export const openFocusLog = () => useUi.getState().open({ kind: 'focus-log' });
