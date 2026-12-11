@@ -124,12 +124,14 @@ function pointChanges(
   return changes;
 }
 
-/** A edição mexe em algo que não é pontual (tipo, matéria, repetição, subtarefas)? */
+/** A edição mexe em algo que não é pontual (tipo, matéria, repetição, lembretes, subtarefas)? */
 export function changesSeriesFields(series: StudyEvent, draft: Draft<StudyEvent>): boolean {
   return (
     draft.type !== series.type ||
     draft.subjectId !== series.subjectId ||
     JSON.stringify(draft.recurrence ?? null) !== JSON.stringify(series.recurrence ?? null) ||
+    // Lembretes valem para a série inteira.
+    JSON.stringify(draft.reminders ?? []) !== JSON.stringify(series.reminders ?? []) ||
     JSON.stringify(draft.subtasks.map((s) => [s.id, s.title])) !==
       JSON.stringify(series.subtasks.map((s) => [s.id, s.title]))
   );
@@ -177,6 +179,7 @@ export function applyOccurrenceEdit(
       end: `${anchor}T${time(draft.end)}`,
     };
     if (draft.recurrence === undefined) delete updated.recurrence;
+    if (draft.reminders === undefined) delete updated.reminders;
     const events = snapshot.events.map((e) => (e.id === series.id ? updated : e));
     // Sem repetição, as exceções da série deixam de existir.
     const exceptions = updated.recurrence
@@ -205,6 +208,7 @@ export function applyOccurrenceEdit(
     start: `${date}T${time(draft.start)}`,
     end: `${date}T${time(draft.end)}`,
   };
+  if (draft.reminders === undefined) delete next.reminders;
   if (newRuleBase) {
     next.recurrence =
       remaining !== undefined &&

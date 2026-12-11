@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Archive,
   ArrowDown,
   ArrowUp,
+  BellRing,
   Copy,
   Moon,
   MoreHorizontal,
@@ -23,6 +24,7 @@ import { habitColorClass, HABIT_ICON_COMPONENT } from '../habit-icons';
 import { StreakFlame } from '../StreakFlame';
 import { BoardCheck } from './BoardCheck';
 import { MiniHeatmap } from './MiniHeatmap';
+import { ReminderDialog } from './ReminderDialog';
 
 interface BoardCardProps {
   habit: Habit;
@@ -57,6 +59,7 @@ export function BoardCard({
   const reorderHabits = useData((s) => s.reorderHabits);
   const Icon = HABIT_ICON_COMPONENT[habit.icon];
   const bodyRef = useRef<HTMLButtonElement>(null);
+  const [reminderOpen, setReminderOpen] = useState(false);
   const open = () => openHabitForm(habit, bodyRef.current);
   const streak = useMemo(() => streaks(habit, ctx).current, [habit, ctx]);
 
@@ -88,6 +91,7 @@ export function BoardCard({
           ]
         : []),
     { label: 'Editar hábito', icon: Pencil, onSelect: open },
+    { label: 'Lembrete…', icon: BellRing, onSelect: () => setReminderOpen(true) },
     ...(position > 1 ? [{ label: 'Mover para antes', icon: ArrowUp, onSelect: move(-1) }] : []),
     ...(position < activeCount
       ? [{ label: 'Mover para depois', icon: ArrowDown, onSelect: move(1) }]
@@ -150,6 +154,9 @@ export function BoardCard({
       </span>
       <BoardCheck habit={habit} date={date} ctx={ctx} now={now} cupMl={cupMl} />
       <span className="sr-only">{`Sequência: ${formatDays(streak)}`}</span>
+      {reminderOpen && (
+        <ReminderDialog habit={habit} now={now} onClose={() => setReminderOpen(false)} />
+      )}
     </section>
   );
 }

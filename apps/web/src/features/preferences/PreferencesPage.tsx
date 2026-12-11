@@ -13,6 +13,7 @@ import { SocialSection } from '../social/SocialSection';
 import { socialExport } from '../../lib/social/social-store';
 import { AppSection } from './AppSection';
 import { AppearanceSection } from './AppearanceSection';
+import { NotificationsSection } from './NotificationsSection';
 import { ProfileSection } from './ProfileSection';
 
 function download(filename: string, content: string): void {
@@ -72,6 +73,7 @@ export function PreferencesPage() {
       <AccountSection />
       <SocialSection />
       <ProfileSection />
+      <NotificationsSection />
       <AppSection onExport={() => void exportData()} />
       <section
         aria-labelledby="backup-title"

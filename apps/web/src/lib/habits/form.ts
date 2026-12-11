@@ -28,9 +28,16 @@ export interface HabitFormState {
   timeOn: boolean;
   timeStart: string;
   duration: string;
+  /** Lembrete (v7): ligado e horário (o horário fica guardado mesmo desligado). */
+  reminderOn: boolean;
+  reminderTime: string;
+  /** O hábito já tinha lembrete: desligar guarda o horário (para religar depois). */
+  reminderKept: boolean;
 }
 
 export type FormErrors = Partial<Record<keyof HabitFormState | 'time', string>>;
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const WEEKDAYS_ALL = [0, 1, 2, 3, 4, 5, 6];
 
@@ -51,6 +58,9 @@ export function emptyForm(today: string): HabitFormState {
     timeOn: false,
     timeStart: '07:00',
     duration: '60',
+    reminderOn: false,
+    reminderTime: '08:00',
+    reminderKept: false,
   };
 }
 
@@ -90,6 +100,9 @@ export function formFromHabit(habit: Habit, today: string): HabitFormState {
     timeOn: rule.time !== null,
     timeStart: rule.time?.start ?? '07:00',
     duration: String(rule.time?.durationMin ?? 60),
+    reminderOn: habit.reminder?.enabled ?? false,
+    reminderTime: habit.reminder?.time ?? rule.time?.start ?? '08:00',
+    reminderKept: habit.reminder !== undefined,
   };
 }
 
@@ -145,6 +158,10 @@ export function validateForm(form: HabitFormState): FormResult {
     else time = { start: form.timeStart, durationMin };
   }
 
+  if (form.reminderOn && !TIME_RE.test(form.reminderTime)) {
+    errors.reminderTime = 'Informe o horário do lembrete.';
+  }
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   const draft: HabitDraft = {
@@ -159,6 +176,7 @@ export function validateForm(form: HabitFormState): FormResult {
     time,
     since: form.since,
     endsOn: form.endsOn === '' ? null : form.endsOn,
+    reminder: reminderFromForm(form),
   };
 
   // Última barreira: o schema compartilhado (regras entre campos, ex.: fonte × tipo).
@@ -182,6 +200,17 @@ export function validateForm(form: HabitFormState): FormResult {
   return { ok: true, draft };
 }
 
+/**
+ * Lembrete do formulário: ligado = o horário; desligado = guarda o horário de um lembrete que já
+ * existia (para religar depois) ou nenhum.
+ */
+export function reminderFromForm(form: HabitFormState): HabitDraft['reminder'] {
+  if (form.reminderOn) return { time: form.reminderTime, enabled: true };
+  return form.reminderKept && TIME_RE.test(form.reminderTime)
+    ? { time: form.reminderTime, enabled: false }
+    : undefined;
+}
+
 /** O que mudou na edição em relação ao hábito (só repetição, meta e horário viram nova regra). */
 export function editFromForm(
   habit: Habit,
@@ -198,6 +227,7 @@ export function editFromForm(
     repeat: draft.repeat,
     target: draft.target,
     time: draft.time,
+    reminder: draft.reminder ?? null,
   };
   const changesRule =
     JSON.stringify([rule.repeat, rule.target, rule.time]) !==

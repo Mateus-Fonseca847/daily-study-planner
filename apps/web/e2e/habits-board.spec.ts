@@ -115,9 +115,9 @@ test.describe('Hábitos: Painel', () => {
     const setHabits = async (n: number) => {
       // Troca só a lista de hábitos do snapshot salvo e recarrega.
       await page.evaluate((list) => {
-        const saved = JSON.parse(localStorage.getItem('daily:v6')!);
+        const saved = JSON.parse(localStorage.getItem('daily:v7')!);
         saved.data.habits = list;
-        localStorage.setItem('daily:v6', JSON.stringify(saved));
+        localStorage.setItem('daily:v7', JSON.stringify(saved));
       }, habits(n));
       await page.reload();
       await expect(page.getByRole('checkbox', { name: `Hábito ${n}: feito hoje` })).toBeAttached();

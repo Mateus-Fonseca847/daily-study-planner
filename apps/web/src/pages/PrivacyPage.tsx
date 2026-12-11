@@ -137,11 +137,40 @@ export function PrivacyPage() {
           </p>
         </Block>
 
+        <Block title="Notificações (lembretes)">
+          <p>
+            São opcionais, precisam de conta e são ativadas por dispositivo, só quando você toca em
+            “Ativar neste dispositivo”. <strong>O que guardamos:</strong> o endereço de entrega do
+            navegador (fornecido pelo Google, Mozilla, Apple ou Microsoft) com as chaves de
+            criptografia dele, um rótulo como “Chrome no Windows” e as datas de criação e do último
+            envio; as suas preferências de notificação (categorias, silêncio, fuso horário, hora
+            padrão); e os próximos lembretes dos 14 dias seguintes, cada um com a hora, um texto
+            curto (como “Tarefa às 14:00”) e o link de abertura. O título da tarefa ou do hábito só
+            vai para o servidor se você ligar “Mostrar o título na notificação”.
+          </p>
+          <p>
+            <strong>Para quê:</strong> entregar os lembretes com o Daily fechado.{' '}
+            <strong>Base legal:</strong> execução do serviço que você pediu ao ativar (LGPD, art.
+            7º, V). A entrega passa pelo serviço de push do seu navegador; o conteúdo vai
+            criptografado e só o seu aparelho o lê.
+          </p>
+          <p>
+            <strong>Retenção:</strong> lembretes enviados ou que falharam são apagados em até 7
+            dias; um dispositivo que o serviço de push recusa (desinstalado, permissão retirada) é
+            apagado no primeiro envio que falhar, e um dispositivo sem uso há 90 dias também.
+            Desativar em{' '}
+            <Link to="/preferencias?secao=notificacoes" data-touch="inline" className="underline">
+              Preferências → Notificações
+            </Link>
+            , sair da conta ou excluí-la apaga o dispositivo e os lembretes pendentes.
+          </p>
+        </Block>
+
         <Block title="Limites do serviço">
           <p>
             É um projeto sem garantia de disponibilidade. Mantenha um backup (Preferências →
             Exportar dados) dos estudos que importam. Esta política pode mudar; a data da última
-            revisão é <time dateTime="2026-11-16">16/11/2026</time> (versão {PRIVACY_POLICY_VERSION}
+            revisão é <time dateTime="2026-12-07">07/12/2026</time> (versão {PRIVACY_POLICY_VERSION}
             ). As regras de uso estão nos{' '}
             <Link to="/termos" data-touch="inline" className="underline">
               Termos de Serviço

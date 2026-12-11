@@ -93,9 +93,9 @@ test.describe('Água editável', () => {
   test('somar água num dia passado pelo Painel e recarregar: tudo persiste', async ({ page }) => {
     // A “Água” automática nasce hoje: começa em 01/11 para anteontem estar agendado.
     await page.evaluate(() => {
-      const saved = JSON.parse(localStorage.getItem('daily:v6')!);
+      const saved = JSON.parse(localStorage.getItem('daily:v7')!);
       for (const habit of saved.data.habits) habit.rules[0].since = '2026-11-01';
-      localStorage.setItem('daily:v6', JSON.stringify(saved));
+      localStorage.setItem('daily:v7', JSON.stringify(saved));
     });
     await page.reload();
     await page

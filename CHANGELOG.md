@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado (lembretes push)
+
+- **Lembretes que chegam com o Daily fechado**, no celular e no PC: até 3 por tarefa ou compromisso (“Na hora”, “10 min antes”… ou dias antes, no dia inteiro; valem para a série inteira) e um horário por hábito (só em dia agendado, fora do descanso e se ainda não cumprido). Ativados por dispositivo em **Preferências → Notificações**: lista de dispositivos com “Enviar notificação de teste” e Remover, categorias, horário de silêncio, hora padrão do dia inteiro e “Mostrar o título” (desligado por padrão: a notificação diz só o tipo e a hora).
+- Editar lembretes: linha “Lembrete” no painel de tarefa e na tela do hábito, e “Lembrete…” no menu “…” do cartão do hábito.
+- Infraestrutura no Supabase (só arquivos; o dono liga em produção pelo novo `docs/push-setup.md`): tabelas com RLS, funções com limite de taxa, Edge Function `send-due-reminders` (Web Push com VAPID, novas tentativas com recuo, limpeza de assinaturas mortas) chamada pelo `pg_cron` a cada minuto, testes pgTAP. O app materializa os próximos 14 dias; o servidor só entrega o que está na tabela.
+- Política de privacidade com a seção Notificações (o que guardamos, base legal e retenção).
+
+### Alterado (lembretes push)
+
+- **Formato de dados v7** (`daily:v7`, cópia em `daily:v6:pre-v7`): campos opcionais `reminders` no compromisso e `reminder` no hábito. Importar aceita v1 a v7; exportar gera v7. Um app v6 em cache não sobrescreve a nuvem v7 (fica em “Atualize o app”).
+- **Service worker próprio** (`src/sw.ts`, `injectManifest`), com o mesmo pré-cache, atualização por aviso e modo offline, mais o recebimento do push e o clique (só abre destinos internos validados).
+- Sair ou excluir a conta também remove este dispositivo das notificações.
+
 ### Alterado (tela do hábito)
 
 - **Criar, ver e editar um hábito numa tela só**, que se expande do cartão tocado e recolhe de volta ao fechar (só fade com movimento reduzido): pré-visualização com o heatmap na cor escolhida e Sequência/Melhor/Taxa, ícone + nome, fileira de cores com a paleta completa, repetição, meta e “Mais opções”, excluir com Desfazer. Fechar com alterações pede confirmação.

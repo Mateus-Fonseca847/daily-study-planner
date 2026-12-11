@@ -332,7 +332,7 @@ export async function fakeSupabase(page: Page, state: FakeState = initialState()
     // Sincronização dos estudos: nuvem vazia, aceita o que vier.
     if (path === '/rest/v1/user_data') {
       if (method === 'GET') return json(route, []);
-      const row = { data: {}, version: 6, revision: 1, updated_at: '2026-11-15T10:00:00Z' };
+      const row = { data: {}, version: 7, revision: 1, updated_at: '2026-11-15T10:00:00Z' };
       return json(route, wantsObject(req) ? row : [row], 201);
     }
 

@@ -21,7 +21,7 @@ export const onboardingSchema = z.object({
 
 export type Onboarding = z.infer<typeof onboardingSchema>;
 
-/** Todos os dados do usuário (o que é salvo, exportado e importado). Formato da versão 6. */
+/** Todos os dados do usuário (o que é salvo, exportado e importado). Formato da versão 7. */
 export const dataSnapshotSchema = z
   .object({
     subjects: z.array(subjectSchema),

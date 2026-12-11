@@ -59,21 +59,23 @@ describe('migração v5 → v6 (medalhas)', () => {
     expect(repo.issue).toBeNull();
     expect(storage.getItem(PRE_V6_KEY)).toBe(raw);
     expect(storage.getItem(LEGACY_V5_KEY)).toBe(raw);
-    expect(STORAGE_KEY).toBe('daily:v6');
-    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).version).toBe(6);
+    expect(STORAGE_KEY).toBe('daily:v7');
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).version).toBe(DATA_VERSION);
   });
 
-  it('importa v1 a v6, exporta v6 e recusa v7', () => {
+  it('importa v1 a v6, exporta a versão atual e recusa a seguinte', () => {
     expect(readBackupFile(raw).ok).toBe(true);
     const v6 = {
       ...dataSnapshotSchema.parse(makeSnapshot()),
       achievements: [medal('ritmo', [AT])],
     };
     const file = serializeEnvelope(dataSnapshotSchema.parse(v6), FIXED_NOW);
-    expect(JSON.parse(file).version).toBe(6);
+    expect(JSON.parse(file).version).toBe(DATA_VERSION);
     const back = readBackupFile(file);
     expect(back.ok && back.snapshot.achievements).toEqual([medal('ritmo', [AT])]);
-    expect(readBackupFile(JSON.stringify({ app: 'daily', version: 7, data: v6 })).ok).toBe(false);
+    expect(
+      readBackupFile(JSON.stringify({ app: 'daily', version: DATA_VERSION + 1, data: v6 })).ok,
+    ).toBe(false);
     expect(
       readBackupFile(JSON.stringify({ version: 1, data: { subjects: [], events: [] } })).ok,
     ).toBe(true);
@@ -154,7 +156,7 @@ describe('backup com o perfil social (fora de data)', () => {
     const file = createBackupFile(snap, FIXED_NOW, { perfil: { username: 'ana' } });
     const json = JSON.parse(file.content) as Record<string, unknown>;
     expect(json.social).toEqual({ perfil: { username: 'ana' } });
-    expect(json.version).toBe(6);
+    expect(json.version).toBe(DATA_VERSION);
     const back = readBackupFile(file.content);
     expect(back.ok && back.snapshot).toEqual(snap);
     expect(JSON.parse(createBackupFile(snap, FIXED_NOW).content)).not.toHaveProperty('social');

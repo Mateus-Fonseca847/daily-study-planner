@@ -46,6 +46,12 @@ export const habitTimeSchema = z.object({
     .max(1440, 'A duração deve ser de no máximo 24 horas.'),
 });
 
+/** Lembrete do hábito (v7): um horário nos dias agendados; `enabled: false` guarda o horário. */
+export const habitReminderSchema = z.object({
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário inválido.'),
+  enabled: z.boolean(),
+});
+
 /** Repetição: dias da semana (0 = domingo … 6 = sábado) ou a cada N dias a partir da âncora da regra. */
 export const repeatSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -96,6 +102,8 @@ export const habitSchema = z
     /** Fim opcional: dias depois dele não são agendados, sem arquivar o hábito. */
     endsOn: localDateSchema.nullable().default(null),
     order: z.number().int().min(0),
+    /** Lembrete (v7). Ausente = nenhum. */
+    reminder: habitReminderSchema.optional(),
   })
   .superRefine((habit, ctx) => {
     const issue = (message: string, path: (string | number)[]) =>
@@ -141,6 +149,7 @@ export type HabitColor = z.infer<typeof habitColorSchema>;
 export type HabitType = z.infer<typeof habitTypeSchema>;
 export type HabitSource = z.infer<typeof habitSourceSchema>;
 export type HabitTime = z.infer<typeof habitTimeSchema>;
+export type HabitReminder = z.infer<typeof habitReminderSchema>;
 export type Repeat = z.infer<typeof repeatSchema>;
 export type HabitRule = z.infer<typeof habitRuleSchema>;
 export type Habit = z.infer<typeof habitSchema>;

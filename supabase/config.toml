@@ -418,3 +418,8 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Lembretes push (docs/push-setup.md): chamada só pelo pg_cron, autenticada pelo segredo
+# compartilhado `x-cron-secret` (sem JWT de usuário).
+[functions.send-due-reminders]
+verify_jwt = false

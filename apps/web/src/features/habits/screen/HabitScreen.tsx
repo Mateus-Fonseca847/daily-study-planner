@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Repeat, Target, Trash2, X } from 'lucide-react';
+import { BellRing, Check, Repeat, Target, Trash2, X } from 'lucide-react';
 import type { Habit, HabitSource } from '@daily/shared';
 import { Button } from '../../../components/ui/Button';
 import { DangerDialog } from '../../../components/ui/DangerDialog';
@@ -88,6 +88,7 @@ export function HabitScreen({ habit, origin, onClose }: HabitScreenProps) {
     nameError: useId(),
     repeat: useId(),
     target: useId(),
+    reminder: useId(),
     more: useId(),
   };
   const set = <K extends keyof HabitFormState>(key: K, value: HabitFormState[K]) =>
@@ -283,6 +284,31 @@ export function HabitScreen({ habit, origin, onClose }: HabitScreenProps) {
                   {errors.target && <p className="w-full text-sm text-danger">{errors.target}</p>}
                 </MetaRow>
               )}
+
+              <MetaRow icon={BellRing} label="Lembrete" htmlFor={ids.reminder}>
+                <label className="flex items-center gap-2 text-base coarse:min-h-touch">
+                  <input
+                    type="checkbox"
+                    checked={form.reminderOn}
+                    onChange={(e) => set('reminderOn', e.target.checked)}
+                    className="size-checkbox accent-accent-ink"
+                  />
+                  Lembrar às
+                </label>
+                <input
+                  id={ids.reminder}
+                  type="time"
+                  aria-label="Horário do lembrete"
+                  value={form.reminderTime}
+                  disabled={!form.reminderOn}
+                  aria-invalid={errors.reminderTime ? true : undefined}
+                  onChange={(e) => set('reminderTime', e.target.value)}
+                  className={INPUT}
+                />
+                {errors.reminderTime && (
+                  <p className="w-full text-sm text-danger">{errors.reminderTime}</p>
+                )}
+              </MetaRow>
 
               <MoreOptionsToggle
                 open={showMore}

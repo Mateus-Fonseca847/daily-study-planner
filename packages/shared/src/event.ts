@@ -23,6 +23,19 @@ export const subtaskSchema = z.object({
   order: z.number().int().min(0),
 });
 
+/** Lembretes por compromisso (v7): até 3, de 0 min (na hora) a 30 dias antes. */
+export const EVENT_REMINDER_MAX = 3;
+export const EVENT_REMINDER_MAX_BEFORE_MIN = 30 * 24 * 60;
+
+/** Um lembrete: quantos minutos antes do início (num compromisso “dia inteiro”, ver lib/reminders). */
+export const eventReminderSchema = z.object({
+  beforeMin: z
+    .number()
+    .int('Use minutos inteiros.')
+    .min(0, 'O lembrete não pode ser depois do início.')
+    .max(EVENT_REMINDER_MAX_BEFORE_MIN, 'O lembrete pode ser de no máximo 30 dias antes.'),
+});
+
 /** Compromisso do calendário: Tarefa, Prova ou Especial. */
 export const studyEventSchema = z
   .object({
@@ -50,6 +63,17 @@ export const studyEventSchema = z
      * o estado é de cada ocorrência (coleção `exceptions`); as subtarefas são o modelo.
      */
     recurrence: recurrenceSchema.optional(),
+    /**
+     * Lembretes (v7). Numa série valem para todas as ocorrências. Ausente = nenhum (dados
+     * anteriores ao v7 continuam iguais).
+     */
+    reminders: z
+      .array(eventReminderSchema)
+      .max(EVENT_REMINDER_MAX, 'Use no máximo 3 lembretes.')
+      .refine((list) => new Set(list.map((r) => r.beforeMin)).size === list.length, {
+        message: 'Há lembretes repetidos.',
+      })
+      .optional(),
   })
   .refine((e) => e.end >= e.start, {
     message: 'O término não pode ser antes do início.',
@@ -71,6 +95,7 @@ export type EventType = z.infer<typeof eventTypeSchema>;
 export type EventStatus = z.infer<typeof eventStatusSchema>;
 export type Subtask = z.infer<typeof subtaskSchema>;
 export type StudyEvent = z.infer<typeof studyEventSchema>;
+export type EventReminder = z.infer<typeof eventReminderSchema>;
 /** Prova: um compromisso com `type: 'prova'`. */
 export type Exam = StudyEvent & { type: 'prova' };
 
