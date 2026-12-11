@@ -8,7 +8,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 - **Provas e Matérias saíram do app**: páginas, itens da navegação e do “Mais”, menu Criar, filtro por tipo, campo de matéria e cartões de preparação. `/provas` e `/materias` levam ao Calendário. Nada é apagado nem migrado: provas existentes seguem no calendário, editáveis, e as matérias ficam guardadas; exportar/importar continuam aceitando os dados antigos. Medalhas Preparado e Planejado só aparecem para quem já as conquistou.
 - **Skeletons** nas esperas reais (carregamento inicial, Amigos, Notificações, perfil social, Desafios, busca de pessoas, fotos do feed), só depois de 150 ms e no formato do conteúdo final.
-- **Transições por tokens de movimento**: troca de rota com fade e deslize curto, diálogos, painéis, popovers, menus e toasts com fade, “Mais opções” e marcações com microanimação. Com `prefers-reduced-motion`, tudo instantâneo.
+- **Transições por tokens de movimento**: troca de rota com fade curto, diálogos, painéis, popovers, menus e toasts com fade, “Mais opções” e marcações com microanimação. Com `prefers-reduced-motion`, tudo instantâneo.
 
 ### Adicionado (desafios em grupo)
 

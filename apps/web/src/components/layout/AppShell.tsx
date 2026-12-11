@@ -85,7 +85,7 @@ export function AppShell() {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {!locked && (phone ? <PhoneTopbar /> : <Topbar />)}
           <StorageNotices />
-          {/* Troca de rota: fade com deslize curto (a chave remonta só quando o caminho muda). */}
+          {/* Troca de rota: fade curto (a chave remonta só quando o caminho muda). */}
           <div key={pathname} className="route-enter flex min-h-0 min-w-0 flex-1 flex-col">
             <Outlet />
           </div>

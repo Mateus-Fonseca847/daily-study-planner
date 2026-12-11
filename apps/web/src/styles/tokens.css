@@ -470,7 +470,6 @@
   --ds-motion-slow: 260ms;
   --ds-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ds-ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ds-route-shift: 0.375rem;
   --ds-pop-shift: 0.25rem;
   --ds-tick-scale: 1.18;
   /* Skeleton: aparece só depois de 150 ms de espera (igual a SKELETON_DELAY_MS, lib/motion/delay.ts). */

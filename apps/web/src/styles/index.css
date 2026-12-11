@@ -636,15 +636,12 @@
   opacity: 0;
   animation: fade-in var(--ds-motion-fast) var(--ds-ease-out) var(--ds-skeleton-delay) forwards;
 }
-@keyframes route-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--ds-route-shift));
-  }
-}
-/* Troca de rota: fade com deslize curto do conteúdo (não bloqueia cliques: só pinta). */
+/*
+ * Troca de rota: fade curto do conteúdo (não bloqueia cliques: só pinta). Sem deslize, para a
+ * geometria da página valer desde o primeiro quadro.
+ */
 @utility route-enter {
-  animation: route-in var(--ds-motion-base) var(--ds-ease-out);
+  animation: fade-in var(--ds-motion-base) var(--ds-ease-out);
 }
 @keyframes fade-in {
   from {

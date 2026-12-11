@@ -12,16 +12,16 @@ test('troca de rota e diálogo animam por tokens e ficam instantâneos com reduc
   await page.goto('/calendario');
   const nav = page.getByRole('navigation', { name: 'Menus' });
 
-  // Movimento normal: fade com deslize curto na rota (180 ms) e fade no diálogo.
+  // Movimento normal: fade na rota (180 ms) e fade no diálogo.
   await nav.getByRole('link', { name: /Tarefas/ }).click();
   await expect(page).toHaveURL(/\/tarefas/);
-  expect(await duration(page.locator('.route-enter'))).toBe('0.18s');
+  await expect.poll(() => duration(page.locator('.route-enter'))).toBe('0.18s');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await nav.getByRole('link', { name: /Hábitos/ }).click();
   await expect(page).toHaveURL(/\/habitos/);
   const route = page.locator('.route-enter');
-  expect(Number.parseFloat(await duration(route))).toBeLessThan(0.001);
+  await expect.poll(async () => Number.parseFloat(await duration(route))).toBeLessThan(0.001);
   await expect.poll(() => route.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
 
   await page.getByRole('button', { name: 'Criar', exact: true }).first().click();
