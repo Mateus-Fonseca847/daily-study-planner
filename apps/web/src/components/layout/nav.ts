@@ -1,5 +1,6 @@
 import type { NavCounts } from '../../lib/data/selectors';
 import {
+  Bell,
   CalendarDays,
   CircleHelp,
   FileCheck2,
@@ -15,14 +16,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-/** Contadores da navegação: os dos estudos e os pedidos de amizade recebidos. */
-export type ShellCounts = NavCounts & { amigos: number };
+/**
+ * Contadores da navegação: os dos estudos e o distintivo único das notificações não lidas (ele
+ * substitui o de Amigos; a contagem de pedidos continua dentro da página Amigos).
+ */
+export type ShellCounts = NavCounts & { notificacoes: number };
 export type CounterKey = keyof ShellCounts;
 
 /** Texto lido pelo leitor de tela no distintivo (só onde o número sozinho não basta). */
 export function counterLabel(key: CounterKey, count: number): string | undefined {
-  if (key !== 'amigos') return undefined;
-  return count === 1 ? '1 solicitação recebida' : `${count} solicitações recebidas`;
+  if (key !== 'notificacoes') return undefined;
+  return count === 1 ? '1 notificação não lida' : `${count} notificações não lidas`;
 }
 
 export interface NavItem {
@@ -42,7 +46,8 @@ export const MENU_ITEMS: readonly NavItem[] = [
   { to: '/habitos', label: 'Hábitos', icon: Repeat, counter: 'habitos' },
   { to: '/foco', label: 'Modo Foco', icon: Focus, badgeNew: true },
   { to: '/perfil', label: 'Perfil', icon: UserRound },
-  { to: '/amigos', label: 'Amigos', icon: UsersRound, counter: 'amigos' },
+  { to: '/amigos', label: 'Amigos', icon: UsersRound },
+  { to: '/notificacoes', label: 'Notificações', icon: Bell, counter: 'notificacoes' },
 ];
 
 export const SETTINGS_ITEMS: readonly NavItem[] = [

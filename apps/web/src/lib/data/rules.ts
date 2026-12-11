@@ -75,8 +75,10 @@ export function duplicateEventDraft(
   newId: () => string,
   createdAt: string,
 ): Draft<StudyEvent> {
-  const { id: _id, ...rest } = event;
+  // A cópia é um evento comum: a marca de evento em conjunto é de um convite só (v8).
+  const { id: _id, compartilhado: _shared, ...rest } = event;
   void _id;
+  void _shared;
   return {
     ...rest,
     title: `${event.title} (cópia)`,

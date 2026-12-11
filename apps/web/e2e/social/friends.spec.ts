@@ -220,20 +220,21 @@ test.describe('Amizades', () => {
     expect(state.friends.outgoing).toEqual([]);
   });
 
-  test('contador de pedidos recebidos: distintivo na navegação e atualização a cada 60 s', async ({
+  test('pedido recebido: distintivo único em Notificações e atualização a cada 60 s', async ({
     page,
   }) => {
     const state = await setup(page, {
       friends: friendsState({ incoming: [{ id: 1, from: BIA.id }] }),
     });
     await page.goto('/calendario');
-    const amigos = page.getByRole('link', { name: /Amigos/ });
-    await expect(amigos).toContainText('1');
-    await expect(amigos.getByText('1 solicitação recebida')).toBeAttached();
+    // O distintivo de Amigos saiu: o pedido vira uma notificação não lida.
+    const notificacoes = page.getByRole('link', { name: /Notificações/ });
+    await expect(notificacoes.getByText('1 notificação não lida')).toBeAttached();
+    await expect(page.getByRole('link', { name: /Amigos/ })).not.toContainText('1');
 
     state.friends.incoming.push({ id: 2, from: CAIO.id });
     await page.clock.runFor(61_000);
-    await expect(amigos.getByText('2 solicitações recebidas')).toBeAttached();
+    await expect(notificacoes.getByText('2 notificações não lidas')).toBeAttached();
   });
 
   test('sem perfil social: convite para ativar e nenhuma chamada de amizades', async ({ page }) => {
@@ -316,7 +317,7 @@ test.describe('Amizades', () => {
     await setup(page, { friends: friendsState({ incoming: [{ id: 5, from: BIA.id }] }) });
     await page.goto('/calendario');
     const more = page.getByRole('button', { name: /Mais/ });
-    await expect(more.getByText('1 solicitação recebida')).toBeAttached();
+    await expect(more.getByText('1 notificação não lida')).toBeAttached();
     await more.click();
     await page.getByRole('link', { name: /Amigos/ }).click();
     await expect(page.getByRole('tab', { name: 'Solicitações (1)' })).toBeVisible();

@@ -37,6 +37,54 @@ export interface FakeState {
   requests: string[];
   activateCalls: unknown[];
   friends: FakeFriends;
+  inbox: FakeInbox;
+}
+
+/** Um convite do mundo simulado (as regras de verdade são testadas no banco, pelo pgTAP). */
+export interface FakeInvite {
+  id: string;
+  /** Quem convidou e quem recebeu (`USER_ID` = a pessoa logada). */
+  de: string;
+  para: string;
+  instantaneo: Record<string, unknown>;
+  /** Estado gravado; quem convidou vê `recusado` como `pendente`. */
+  estado: 'pendente' | 'aceito' | 'recusado' | 'cancelado' | 'expirado';
+  materializado: boolean;
+}
+
+export interface FakeNotification {
+  id: number;
+  tipo: 'amizade_pedido' | 'amizade_aceita' | 'convite_evento' | 'convite_aceito';
+  de: string;
+  lida: boolean;
+  convite?: string;
+  pedido?: number;
+  criada: string;
+}
+
+export interface FakeInbox {
+  /** `false`: as funções do Prompt 20 não existem (migração não aplicada). */
+  migrated: boolean;
+  notifications: FakeNotification[];
+  invites: FakeInvite[];
+  /** Pedidos de amizade cujo aviso já foi lido ou apagado (o aviso nasce do pedido). */
+  readRequests: number[];
+  deletedRequests: number[];
+  prefs: { amizades: boolean; convites: boolean };
+  nextId: number;
+}
+
+export function inboxState(patch: Partial<FakeInbox> = {}): FakeInbox {
+  return {
+    migrated: true,
+    notifications: [],
+    invites: [],
+    readRequests: [],
+    deletedRequests: [],
+    prefs: { amizades: true, convites: true },
+    nextId: 500,
+    ...patch,
+  };
 }
 
 /** Outra pessoa do mundo simulado (as regras de verdade são testadas no banco, pelo pgTAP). */
@@ -133,6 +181,7 @@ export function initialState(patch: Partial<FakeState> = {}): FakeState {
     requests: [],
     activateCalls: [],
     friends: friendsState(),
+    inbox: inboxState(),
     ...patch,
   };
 }
@@ -302,6 +351,178 @@ function friendsRpc(state: FakeState, fn: string, body: Record<string, unknown>)
   }
 }
 
+/** As funções `notificacoes_*` e `convite*` do Prompt 20, simuladas em memória. */
+function inboxRpc(state: FakeState, fn: string, body: Record<string, unknown>): unknown {
+  const f = state.friends;
+  const box = state.inbox;
+  const who = (id: string) => f.people.find((p) => p.id === id);
+  const pessoa = (id: string) => {
+    const p = who(id);
+    return p ? { id: p.id, username: p.username, nome: p.nome } : null;
+  };
+  const visible = (i: FakeInvite) =>
+    i.de === USER_ID && i.estado === 'recusado' ? 'pendente' : i.estado;
+  // Os avisos de pedido nascem dos pedidos recebidos (como o gatilho do banco).
+  const all = (): FakeNotification[] => [
+    ...box.notifications,
+    ...f.incoming
+      .filter((r) => !box.deletedRequests.includes(r.id))
+      .map((r) => ({
+        id: 10_000 + r.id,
+        tipo: 'amizade_pedido' as const,
+        de: r.from,
+        lida: box.readRequests.includes(r.id),
+        pedido: r.id,
+        criada: '2026-11-15T09:00:00Z',
+      })),
+  ];
+  const item = (n: FakeNotification) => {
+    const p = pessoa(n.de);
+    if (!p) return null;
+    const invite = n.convite ? box.invites.find((i) => i.id === n.convite) : undefined;
+    return {
+      id: n.id,
+      tipo: n.tipo,
+      criada_em: n.criada,
+      lida: n.lida,
+      pessoa: p,
+      ...(n.pedido !== undefined
+        ? { pedido: { id: n.pedido, pendente: f.incoming.some((r) => r.id === n.pedido) } }
+        : {}),
+      ...(invite
+        ? { convite: { id: invite.id, estado: visible(invite), instantaneo: invite.instantaneo } }
+        : {}),
+    };
+  };
+  const markRead = (n: FakeNotification) => {
+    if (n.pedido !== undefined && n.id >= 10_000) box.readRequests.push(n.pedido);
+    else n.lida = true;
+  };
+  switch (fn) {
+    case 'notificacoes_listar': {
+      const itens = all()
+        .sort((a, b) => b.id - a.id)
+        .map(item)
+        .filter((x) => x !== null);
+      return { status: 'ok', itens, mais: false, cursor: null };
+    }
+    case 'notificacoes_contar_nao_lidas':
+      return {
+        status: 'ok',
+        total: all().filter((n) => !n.lida && item(n) !== null).length,
+      };
+    case 'notificacoes_marcar_lidas': {
+      const ids = body.ids as number[] | null;
+      for (const n of all()) if (!ids || ids.includes(n.id)) markRead(n);
+      return 'ok';
+    }
+    case 'notificacoes_apagar': {
+      const id = Number(body.notificacao);
+      if (id >= 10_000) box.deletedRequests.push(id - 10_000);
+      box.notifications = box.notifications.filter((n) => n.id !== id);
+      return 'ok';
+    }
+    case 'notificacoes_prefs_ler':
+      return { status: 'ok', ...box.prefs };
+    case 'notificacoes_prefs_salvar':
+      if (typeof body.quer_amizades === 'boolean') box.prefs.amizades = body.quer_amizades;
+      if (typeof body.quer_convites === 'boolean') box.prefs.convites = body.quer_convites;
+      return 'ok';
+    case 'convite_enviar': {
+      const para = String(body.para);
+      if (!f.friends.includes(para)) return { status: 'nao_encontrado' };
+      const id = `0000aaaa-0000-4000-8000-${String(box.nextId++).padStart(12, '0')}`;
+      box.invites.push({
+        id,
+        de: USER_ID,
+        para,
+        instantaneo: body.instantaneo as Record<string, unknown>,
+        estado: 'pendente',
+        materializado: false,
+      });
+      return { status: 'ok', id, expira_em: '2026-12-31T00:00:00Z' };
+    }
+    case 'convite_cancelar': {
+      const inv = box.invites.find((i) => i.id === body.convite && i.de === USER_ID);
+      if (!inv || visible(inv) !== 'pendente') return 'nao_encontrado';
+      inv.estado = 'cancelado';
+      return 'ok';
+    }
+    case 'convite_responder': {
+      const inv = box.invites.find(
+        (i) => i.id === body.convite && i.para === USER_ID && i.estado === 'pendente',
+      );
+      if (!inv) return { status: 'nao_encontrado' };
+      if (!body.aceitar) {
+        inv.estado = 'recusado';
+        box.notifications = box.notifications.filter((n) => n.convite !== inv.id);
+        return { status: 'ok' };
+      }
+      inv.estado = 'aceito';
+      for (const n of box.notifications) if (n.convite === inv.id) n.lida = true;
+      return {
+        status: 'ok',
+        convite: { id: inv.id, de: pessoa(inv.de), instantaneo: inv.instantaneo },
+      };
+    }
+    case 'convites_listar':
+      return {
+        status: 'ok',
+        enviados: box.invites
+          .filter((i) => i.de === USER_ID && i.estado !== 'cancelado')
+          .map((i) => ({
+            id: i.id,
+            para: pessoa(i.para),
+            instantaneo: i.instantaneo,
+            estado: visible(i),
+            criado_em: '2026-12-11T10:00:00Z',
+            expira_em: '2026-12-31T00:00:00Z',
+          })),
+        recebidos: box.invites
+          .filter((i) => i.para === USER_ID && (i.estado === 'pendente' || i.estado === 'aceito'))
+          .map((i) => ({
+            id: i.id,
+            de: pessoa(i.de),
+            instantaneo: i.instantaneo,
+            estado: i.estado,
+            criado_em: '2026-12-11T10:00:00Z',
+            expira_em: '2026-12-31T00:00:00Z',
+          })),
+      };
+    case 'convites_aceitos_pendentes_de_materializar':
+      return {
+        status: 'ok',
+        itens: box.invites
+          .filter((i) => i.para === USER_ID && i.estado === 'aceito' && !i.materializado)
+          .map((i) => ({ id: i.id, de: pessoa(i.de), instantaneo: i.instantaneo })),
+      };
+    case 'convites_confirmar_materializados': {
+      const ids = (body.convites as string[]) ?? [];
+      for (const i of box.invites)
+        if (ids.includes(i.id) && i.para === USER_ID) i.materializado = true;
+      return 'ok';
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** Funções do Prompt 20 (caixa de entrada e convites). */
+export const INBOX_FUNCTIONS = new Set([
+  'notificacoes_listar',
+  'notificacoes_contar_nao_lidas',
+  'notificacoes_marcar_lidas',
+  'notificacoes_apagar',
+  'notificacoes_prefs_ler',
+  'notificacoes_prefs_salvar',
+  'convite_enviar',
+  'convite_cancelar',
+  'convite_responder',
+  'convites_listar',
+  'convites_aceitos_pendentes_de_materializar',
+  'convites_confirmar_materializados',
+]);
+
 const FRIENDS_FUNCTIONS = new Set([
   'social_buscar_perfis',
   'social_enviar_solicitacao',
@@ -378,6 +599,12 @@ export async function fakeSupabase(page: Page, state: FakeState = initialState()
     if (path.startsWith('/rest/v1/rpc/')) {
       const fn = path.slice('/rest/v1/rpc/'.length);
       const body = (req.postDataJSON() ?? {}) as Record<string, unknown>;
+      if (INBOX_FUNCTIONS.has(fn)) {
+        if (!state.inbox.migrated) {
+          return json(route, { code: 'PGRST202', message: 'Could not find the function' }, 404);
+        }
+        return json(route, inboxRpc(state, fn, body));
+      }
       if (FRIENDS_FUNCTIONS.has(fn)) {
         if (!state.friends.migrated) {
           return json(route, { code: 'PGRST202', message: 'Could not find the function' }, 404);
@@ -481,10 +708,12 @@ export async function fakeSupabase(page: Page, state: FakeState = initialState()
   return state;
 }
 
-/** Só as requisições do perfil social (tabelas, funções e Storage). */
+/** Só as requisições do perfil social (tabelas, funções, caixa de entrada e Storage). */
 export const socialRequests = (state: FakeState) =>
   state.requests.filter((r) =>
-    /\/rest\/v1\/(profiles|profile_private|consents|rpc\/social_)|\/storage\/v1\//.test(r),
+    /\/rest\/v1\/(profiles|profile_private|consents|rpc\/(social_|notificacoes_|convite))|\/storage\/v1\//.test(
+      r,
+    ),
   );
 
 /** Só as chamadas às funções de amizade (Prompt 16). */
