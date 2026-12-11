@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startAchievements } from './lib/achievements/start';
 import { startAuth } from './lib/auth/auth-store';
+import { startChallenges } from './lib/challenges/challenges-store';
 import { useData } from './lib/data/app-store';
 import { startInbox } from './lib/notifications/inbox-store';
 import { setupPwa } from './lib/pwa/register';
@@ -25,6 +26,7 @@ startAchievements();
 startSocial();
 startFriends();
 startInbox(useData);
+startChallenges(useData);
 startReminders();
 
 const root = document.getElementById('root');

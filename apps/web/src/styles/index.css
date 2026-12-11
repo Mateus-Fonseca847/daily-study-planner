@@ -199,6 +199,11 @@
   --spacing-goal-icon: var(--ds-goal-icon);
   --spacing-medal: var(--ds-medal);
   --spacing-medal-lg: var(--ds-medal-lg);
+  --spacing-challenge-card: var(--ds-challenge-card);
+  --spacing-podium-side: var(--ds-podium-side);
+  --spacing-podium-overlap: var(--ds-podium-overlap);
+  --spacing-tab-indicator: var(--ds-tab-indicator);
+  --spacing-feed-photo: var(--ds-feed-photo-max-h);
   --spacing-crop: var(--ds-crop);
   --spacing-goal-check: var(--ds-goal-check);
   --spacing-fab: var(--ds-fab);
@@ -272,6 +277,7 @@
   --container-modal: var(--ds-modal-w);
   --container-panel: var(--ds-panel-w);
   --container-habit-screen: var(--ds-habit-screen-w);
+  --container-challenge-screen: var(--ds-challenge-screen-w);
   --container-toast: var(--ds-toast-w);
   --container-drag-ghost: var(--ds-drag-ghost-w);
   --container-content: var(--ds-page-max-w);
@@ -360,6 +366,11 @@
 @utility scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--ds-color-border-strong) transparent;
+}
+
+/* Faixa que rola na horizontal por abas (o indicador e os nomes mostram onde se está). */
+@utility scroll-hidden {
+  scrollbar-width: none;
 }
 
 /* Fim da página no celular: o botão + flutuante e a folga acima da barra inferior não cobrem o último item. */

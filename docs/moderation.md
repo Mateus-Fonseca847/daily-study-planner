@@ -2,6 +2,8 @@
 
 O Daily não tem painel administrativo. A moderação é **por denúncia**: as pessoas denunciam pelo app e o dono do projeto revisa no **SQL Editor do Supabase** (que roda como `postgres`, acima da RLS). Nenhuma destas consultas existe no app, e a tabela `reports` não é legível por ninguém pelo app, nem por quem denunciou.
 
+> **Registros de desafios (Prompt 22):** a denúncia de um post chega em `reports` com o autor em `reported_id` e `detail` = “Desafio <id>, post #<n> (foto <caminho>): <detalhe>”. Para tirar o post do ar: `delete from public.challenge_posts where id = <n>;` (a foto sai do bucket pelo gatilho).
+
 > **Aja com cuidado.** Confira o contexto antes de suspender alguém (uma denúncia isolada pode ser engano ou retaliação), prefira a medida mais leve que resolve (remover a foto antes de suspender) e **registre cada decisão** em `reports.resolution_note`: o que foi visto, o que foi feito e por quê. Para menores de 18 anos, seja ainda mais cuidadoso e, diante de risco real (ameaça, exploração), acione os canais oficiais (Disque 100, SaferNet) além de suspender.
 
 Todas as consultas usam o **@** (`username`), que é o que a denúncia mostra. Troque os valores entre `'…'` antes de rodar.

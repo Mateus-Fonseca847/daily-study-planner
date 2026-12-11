@@ -1,0 +1,20 @@
+-- Reverte 20261212000002_challenges_functions.sql (depois da 3). Só as funções dos desafios;
+-- nada do perfil social, das amizades, das denúncias ou das notificações.
+drop function if exists public.desafio_feed(uuid, bigint, integer);
+drop function if exists public.desafio_ranking(uuid);
+drop function if exists public.desafios_listar();
+drop function if exists public.desafio_post_denunciar(bigint, text, text);
+drop function if exists public.desafio_post_apagar(bigint);
+drop function if exists public.desafio_post_publicar(uuid, date, text, boolean, text);
+drop function if exists public.desafio_checkin(uuid, date, boolean, text);
+drop function if exists public.desafio_encerrar(uuid);
+drop function if exists public.desafio_remover(uuid, uuid);
+drop function if exists public.desafio_sair(uuid);
+drop function if exists public.desafio_responder(uuid, boolean, text);
+drop function if exists public.desafio_convidar(uuid, uuid);
+drop function if exists public.desafio_definir_capa(uuid, boolean);
+drop function if exists public.desafio_criar(text, text, text, date, date, uuid[], text);
+drop function if exists public.desafio_convidar_interno(uuid, uuid, uuid);
+drop function if exists public.desafio_resumo(public.challenges, uuid);
+drop function if exists public.desafio_ranking_interno(uuid);
+drop function if exists public.desafio_pessoa(uuid, uuid);
