@@ -381,7 +381,7 @@
 
   /* Dashboard de Estatísticas */
   --ds-stats-max-w: 72rem;
-  --ds-stats-cols: 1.5fr 1.5fr 1fr 2fr;
+  --ds-stats-cols: 1.5fr 1fr 2fr;
   --ds-stats-cols-lg: repeat(3, minmax(0, 1fr));
   --ds-stats-cols-md: repeat(2, minmax(0, 1fr));
   --ds-stats-cols-sm: minmax(0, 1fr);
@@ -459,6 +459,23 @@
   --ds-challenge-screen-w: 60rem;
   --ds-tab-indicator: 2px;
   --ds-feed-photo-max-h: 26rem;
+
+  /*
+   * Movimento (Prompt 23): durações e curvas usadas por tudo (rota, sheets, diálogos, popovers,
+   * menus, toasts, listas e microanimações). Só transform e opacity; com prefers-reduced-motion
+   * a regra global de index.css deixa tudo instantâneo.
+   */
+  --ds-motion-fast: 120ms;
+  --ds-motion-base: 180ms;
+  --ds-motion-slow: 260ms;
+  --ds-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ds-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ds-pop-shift: 0.25rem;
+  --ds-tick-scale: 1.18;
+  /* Skeleton: aparece só depois de 150 ms de espera (igual a SKELETON_DELAY_MS, lib/motion/delay.ts). */
+  --ds-skeleton-delay: 150ms;
+  --ds-skeleton-duration: 1.4s;
+  --ds-skeleton-dim: 0.5;
 
   /* Tela do hábito (Prompt 18.1): o cartão se expande até a tela e recolhe ao fechar. */
   --ds-habit-screen-w: 32.5rem;

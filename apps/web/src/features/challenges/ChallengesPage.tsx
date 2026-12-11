@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LoadingRegion } from '../../components/ui/Skeleton';
 import { CloudOff, Plus, Trophy, TriangleAlert } from 'lucide-react';
 import { PageShell } from '../../components/layout/PageShell';
 import { Button } from '../../components/ui/Button';
@@ -56,11 +57,11 @@ function ChallengesContent({ onCreate }: { onCreate: () => void }) {
     <div className="flex flex-col gap-6">
       <ChallengeInvites />
       {loading ? (
-        <div className={GRID} role="status" aria-label="Carregando desafios">
+        <LoadingRegion label="Carregando desafios…" className={GRID}>
           {[0, 1, 2].map((i) => (
             <ChallengeCardSkeleton key={i} />
           ))}
-        </div>
+        </LoadingRegion>
       ) : (
         <>
           {challenges.length === 0 && (

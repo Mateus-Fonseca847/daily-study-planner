@@ -9,7 +9,7 @@ function SummaryCard({ title, s }: { title: string; s: Summary }) {
     <div className="flex-1 rounded-lg border-hair p-4">
       <h3 className="text-md font-semibold">{title}</h3>
       <p className="mt-1 text-md text-muted">
-        {s.subjects} matérias · {s.events} eventos · {s.habits} hábitos
+        {s.events} eventos · {s.habits} hábitos
       </p>
       {s.updatedAt && (
         <p className="mt-1 text-sm text-muted">

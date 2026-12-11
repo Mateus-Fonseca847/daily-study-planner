@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cn } from '../../lib/cn';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Camera, Flag, ImageOff, MoreHorizontal, Trash2 } from 'lucide-react';
@@ -87,6 +88,8 @@ function FeedItem({
     : [{ label: 'Denunciar', icon: Flag, onSelect: () => onReport(post) }];
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   const broken = photo !== undefined && brokenUrl === photo;
+  // Até a foto chegar, o lugar já tem o tamanho final e pulsa como skeleton.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
   return (
     <li
@@ -121,7 +124,11 @@ function FeedItem({
             src={photo}
             alt={post.caption ? `Foto: ${post.caption}` : `Foto do registro de ${who}`}
             onError={() => setBrokenUrl(photo)}
-            className="max-h-feed-photo w-full rounded-md bg-raised object-cover"
+            onLoad={() => setLoadedUrl(photo)}
+            className={cn(
+              'aspect-video max-h-feed-photo w-full rounded-md bg-raised object-cover',
+              loadedUrl !== photo && 'skeleton',
+            )}
           />
         ) : (
           <span className="flex h-24 items-center justify-center gap-2 rounded-md bg-raised text-sm text-muted">

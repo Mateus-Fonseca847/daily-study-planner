@@ -9,7 +9,6 @@ import type { Recurrence, StudyEvent } from '@daily/shared';
 import { findView } from '../recurrence/expand';
 import { useData } from './app-store';
 import type { EditScope } from './series';
-import type { SubjectDeletion } from './rules';
 
 /** Evento avulso, série ou ocorrência (`serie@data`) pelo id. */
 const viewOf = (id: string) => {
@@ -48,13 +47,6 @@ function keepAchievements(before: DataSnapshot): DataSnapshot {
 export function deleteEventWithUndo(id: string): void {
   const event = useData.getState().events.find((e) => e.id === id);
   withUndo(`“${event?.title ?? 'Evento'}” excluído`, () => useData.getState().deleteEvent(id));
-}
-
-export function deleteSubjectWithUndo(id: string, resolution?: SubjectDeletion): void {
-  const subject = useData.getState().subjects.find((s) => s.id === id);
-  withUndo(`Matéria “${subject?.name ?? ''}” excluída`, () =>
-    useData.getState().deleteSubject(id, resolution),
-  );
 }
 
 export function deleteHabitWithUndo(id: string): void {

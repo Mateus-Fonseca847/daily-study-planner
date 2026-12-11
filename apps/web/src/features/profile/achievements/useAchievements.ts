@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Achievement } from '@daily/shared';
-import { CATALOG, type AchievementDef } from '../../../lib/achievements/catalog';
+import { visibleCatalog, type AchievementDef } from '../../../lib/achievements/catalog';
 import { progress, showcase, type Progress } from '../../../lib/achievements/evaluate';
 import { factsFor } from '../../../lib/achievements/runner';
 import { useData } from '../../../lib/data/app-store';
@@ -21,7 +21,7 @@ export function useAchievements() {
   const facts = factsFor(state, toLocalIso(appNow()));
   return useMemo(() => {
     const byId = new Map(achievements.map((a) => [a.id, a]));
-    const items: AchievementItem[] = CATALOG.map((def) => {
+    const items: AchievementItem[] = visibleCatalog(byId).map((def) => {
       const achieved = byId.get(def.id);
       return { def, achieved, progress: progress(def, facts, achieved) };
     });

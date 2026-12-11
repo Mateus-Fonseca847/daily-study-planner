@@ -1,13 +1,11 @@
 import { create } from 'zustand';
-import type { EventType, Habit, StudyEvent, Subject } from '@daily/shared';
+import type { EventType, Habit, StudyEvent } from '@daily/shared';
 
 export type ModalState =
   | null
   | { kind: 'event'; eventId?: string; type?: EventType; date?: string; time?: string }
-  | { kind: 'subject'; subject?: Subject }
   | { kind: 'habit'; habit?: Habit; origin?: HTMLElement }
   | { kind: 'habit-insights'; habitId: string; origin?: HTMLElement }
-  | { kind: 'subject-delete'; subject: Subject }
   | { kind: 'focus-log' };
 
 interface UiState {
@@ -32,8 +30,6 @@ export const openEventForm = ({
   ...init
 }: { event?: StudyEvent; type?: EventType; date?: string; time?: string } = {}) =>
   useUi.getState().open({ kind: 'event', ...(event ? { eventId: event.id } : {}), ...init });
-export const openSubjectForm = (subject?: Subject) =>
-  useUi.getState().open({ kind: 'subject', ...(subject ? { subject } : {}) });
 /**
  * Abre a tela do hábito (sem `habit`, cria). `origin` é o elemento tocado: a tela se expande a partir
  * do cartão que o contém (`data-expand-origin`) e o foco volta a ele ao fechar.

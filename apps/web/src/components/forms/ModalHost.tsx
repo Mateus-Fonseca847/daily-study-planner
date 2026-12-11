@@ -3,7 +3,6 @@ import { HabitInsightsScreen } from '../../features/habits/insights/HabitInsight
 import { HabitScreen } from '../../features/habits/screen/HabitScreen';
 import { FocusLogModal } from '../../features/focus/FocusLogModal';
 import { TaskPanel } from '../../features/tasks/TaskPanel';
-import { SubjectDeleteModal, SubjectFormModal } from './SubjectModals';
 
 /** Renderiza o modal ativo (formulários abrem de qualquer lugar via `useUi`). */
 export function ModalHost() {
@@ -21,8 +20,6 @@ export function ModalHost() {
           onClose={close}
         />
       );
-    case 'subject':
-      return <SubjectFormModal subject={modal.subject} onClose={close} />;
     case 'habit':
       return (
         <HabitScreen
@@ -41,8 +38,6 @@ export function ModalHost() {
           onClose={close}
         />
       );
-    case 'subject-delete':
-      return <SubjectDeleteModal subject={modal.subject} onClose={close} />;
     case 'focus-log':
       return <FocusLogModal onClose={close} />;
   }

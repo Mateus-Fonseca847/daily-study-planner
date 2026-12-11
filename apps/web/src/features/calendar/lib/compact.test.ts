@@ -54,15 +54,14 @@ describe('dayCellLabel', () => {
 });
 
 describe('daySummary', () => {
-  it('hábitos pendentes e prova', () => {
+  it('hábitos pendentes', () => {
     expect(
       daySummary({
         scheduledHabits: 3,
         pendingHabits: 2,
         habitsActionable: true,
-        examCountdown: 'em 3 dias',
       }),
-    ).toBe('2 hábitos pendentes · prova em 3 dias');
+    ).toBe('2 hábitos pendentes');
   });
 
   it('um pendente usa o singular', () => {
@@ -71,9 +70,8 @@ describe('daySummary', () => {
         scheduledHabits: 2,
         pendingHabits: 1,
         habitsActionable: true,
-        examCountdown: null,
       }),
-    ).toBe('1 hábito pendente · sem prova à vista');
+    ).toBe('1 hábito pendente');
   });
 
   it('tudo feito, sem hábitos e dias futuros', () => {
@@ -82,24 +80,21 @@ describe('daySummary', () => {
         scheduledHabits: 2,
         pendingHabits: 0,
         habitsActionable: true,
-        examCountdown: 'amanhã',
       }),
-    ).toBe('Hábitos em dia · prova amanhã');
+    ).toBe('Hábitos em dia');
     expect(
       daySummary({
         scheduledHabits: 0,
         pendingHabits: 0,
         habitsActionable: true,
-        examCountdown: null,
       }),
-    ).toBe('Sem hábitos · sem prova à vista');
+    ).toBe('Sem hábitos');
     expect(
       daySummary({
         scheduledHabits: 3,
         pendingHabits: 3,
         habitsActionable: false,
-        examCountdown: null,
       }),
-    ).toBe('3 hábitos agendados · sem prova à vista');
+    ).toBe('3 hábitos agendados');
   });
 });

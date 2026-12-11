@@ -1,6 +1,4 @@
 import {
-  isExam,
-  type Exam,
   type FocusSession,
   type Habit,
   type HabitLog,
@@ -8,7 +6,7 @@ import {
   type StudyEvent,
   type WaterLog,
 } from '@daily/shared';
-import { parseDayKey, shiftDay, toLocalIso } from '../dates';
+import { parseDayKey, shiftDay } from '../dates';
 import { percentOf } from './format';
 
 export interface StatsData {
@@ -65,49 +63,6 @@ export const waterOn = (index: StatsIndex, day: string): number => index.water.g
 
 /** % da meta de água (limitado a 100). */
 export const waterPercent = (ml: number, goalMl: number): number => percentOf(ml, goalMl);
-
-/* ───────────── Provas ───────────── */
-
-/** A primeira prova futura que não foi cancelada. */
-export function nextExam(events: readonly StudyEvent[], now: Date): Exam | undefined {
-  const nowIso = toLocalIso(now);
-  return events
-    .filter(isExam)
-    .filter((exam) => exam.status !== 'cancelado' && exam.end >= nowIso)
-    .sort((a, b) => a.start.localeCompare(b.start))[0];
-}
-
-export interface ExamPrep {
-  exam: Exam;
-  done: number;
-  total: number;
-  percent: number;
-  /** “Adicione conteúdos” quando a prova não tem nenhum. */
-  hint: string | null;
-}
-
-export function examPrep(exam: Exam): ExamPrep {
-  const total = exam.subtasks.length;
-  const done = exam.subtasks.filter((c) => c.done).length;
-  return {
-    exam,
-    done,
-    total,
-    percent: percentOf(done, total),
-    hint: total === 0 ? 'Adicione conteúdos' : null,
-  };
-}
-
-/** Próximas provas (futuras, não canceladas) com a preparação de cada uma. */
-export function upcomingPreps(events: readonly StudyEvent[], now: Date, limit = 5): ExamPrep[] {
-  const nowIso = toLocalIso(now);
-  return events
-    .filter(isExam)
-    .filter((exam) => exam.status !== 'cancelado' && exam.end >= nowIso)
-    .sort((a, b) => a.start.localeCompare(b.start))
-    .slice(0, limit)
-    .map(examPrep);
-}
 
 /* ───────────── Variação ───────────── */
 

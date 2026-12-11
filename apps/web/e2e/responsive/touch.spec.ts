@@ -97,9 +97,9 @@ test.describe('Celular: navegação, sheets e gestos', () => {
     await bottomBar(page).getByRole('button', { name: 'Mais' }).tap();
     await page
       .getByRole('dialog', { name: 'Mais' })
-      .getByRole('link', { name: /Provas/ })
+      .getByRole('link', { name: /Tarefas/ })
       .tap();
-    await expect(page).toHaveURL(/\/provas/);
+    await expect(page).toHaveURL(/\/tarefas/);
     await expect(page.getByRole('dialog', { name: 'Mais' })).toBeHidden();
   });
 
@@ -112,10 +112,8 @@ test.describe('Celular: navegação, sheets e gestos', () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('menuitem')).toHaveText([
       'Tarefa',
-      'Prova',
       'Especial',
       'Hábito',
-      'Matéria',
     ]);
     await sheet.getByRole('menuitem', { name: 'Tarefa' }).tap();
 
@@ -164,7 +162,7 @@ test.describe('Celular: navegação, sheets e gestos', () => {
     const finger = await Finger.on(page);
     await page.goto(`${VIEWS}&visao=dia&data=2026-10-29`);
     const summary = page.getByRole('button', { name: /Resumo do dia/ });
-    await expect(summary).toContainText('hábitos pendentes · prova');
+    await expect(summary).toContainText('hábitos pendentes');
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await summary.tap();
     await expect(page.getByRole('heading', { name: 'Hábitos do dia' })).toBeVisible();
@@ -298,8 +296,8 @@ test.describe('Tablet: trilho com painel sobreposto', () => {
     await expect(menus).toHaveCount(1);
 
     await expand.tap();
-    await panel.getByRole('link', { name: /Provas/ }).tap();
-    await expect(page).toHaveURL(/\/provas/);
+    await panel.getByRole('link', { name: /Tarefas/ }).tap();
+    await expect(page).toHaveURL(/\/tarefas/);
     await expect(menus).toHaveCount(1);
   });
 });
@@ -360,19 +358,19 @@ test.describe('Área segura e teclado virtual', () => {
     await page.clock.install({ time: NOW });
     await page.goto(VIEWS);
     await page.getByRole('button', { name: 'Criar', exact: true }).tap();
-    await page.getByRole('menuitem', { name: 'Matéria' }).tap();
-    const dialog = page.getByRole('dialog', { name: 'Nova matéria' });
+    await page.getByRole('menuitem', { name: 'Tarefa' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Nova tarefa' });
     await expect(dialog).toBeVisible();
 
     // O que `installVisualViewport` publica quando o teclado ocupa a metade de baixo da tela.
     await page.evaluate(() => {
       document.documentElement.style.setProperty('--ds-vv-h', '420px');
     });
-    const name = dialog.getByLabel('Nome');
+    const name = dialog.getByLabel('Título', { exact: true });
     await name.focus();
     const box = (await dialog.boundingBox())!;
     expect(box.height).toBe(420);
-    for (const locator of [name, dialog.getByRole('button', { name: 'Salvar' })]) {
+    for (const locator of [name, dialog.getByRole('button', { name: 'Criar tarefa' })]) {
       const b = (await locator.boundingBox())!;
       expect(b.y + b.height, 'campo e ação acima do teclado').toBeLessThanOrEqual(420);
       expect(b.y).toBeGreaterThanOrEqual(0);
