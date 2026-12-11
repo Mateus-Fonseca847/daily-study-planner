@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado (notificações e eventos em conjunto)
+
+- **Página Notificações** (barra lateral e “Mais”): pedidos de amizade, amizades aceitas, convites recebidos e convites aceitos, agrupados em Hoje, Esta semana e Antes, com Aceitar/Recusar em linha, “Abrir no calendário”, marcar todas como lidas e apagar. Um **distintivo único** (“N notificações não lidas”), atualizado ao abrir, ao focar e a cada 60 s com a aba visível, substitui o de Amigos.
+- **Perfil do amigo** (painel no desktop, tela cheia no celular): foto, nome, @, “Amigos desde” e “Convidar para evento”, com o menu “…” de sempre.
+- **Convites para eventos em conjunto**: pelo perfil (evento novo ou uma tarefa) ou por “Convidar amigo…” no painel de tarefa. Quem convida vê o evento na hora, “Aguardando @amigo”, e pode cancelar; se aceito, vira “Com @amigo” e entra na agenda de quem aceitou. A recusa nunca é revelada; o convite vence em 30 dias ou no início do evento. Limites: 20 por dia, 20 aguardando, 10 para a mesma pessoa.
+- Preferências → Notificações: “Amigos e convites” (pedidos e amizades; convites aceitos).
+- Supabase (só arquivos; o dono aplica pelo `docs/social-setup.md`): tabelas `notifications`, `event_invites` e `inbox_prefs` com RLS, gatilhos aditivos nos pedidos e amizades, funções `convite_*` e `notificacoes_*`, limpeza diária pelo `pg_cron` e testes pgTAP.
+- Política de privacidade com a seção “Caixa de notificações e eventos em conjunto” (versão `privacidade-2026-12`; quem já aceitou não precisa aceitar de novo).
+
+### Alterado (notificações e eventos em conjunto)
+
+- **Formato de dados v8** (`daily:v8`, cópia em `daily:v7:pre-v8`): campo opcional `compartilhado` no compromisso. Importar aceita v1 a v8; exportar gera v8. Um app v7 em cache não sobrescreve a nuvem v8 (fica em “Atualize o app”).
+
 ### Adicionado (lembretes push)
 
 - **Lembretes que chegam com o Daily fechado**, no celular e no PC: até 3 por tarefa ou compromisso (“Na hora”, “10 min antes”… ou dias antes, no dia inteiro; valem para a série inteira) e um horário por hábito (só em dia agendado, fora do descanso e se ainda não cumprido). Ativados por dispositivo em **Preferências → Notificações**: lista de dispositivos com “Enviar notificação de teste” e Remover, categorias, horário de silêncio, hora padrão do dia inteiro e “Mostrar o título” (desligado por padrão: a notificação diz só o tipo e a hora).

@@ -58,14 +58,15 @@ Regras (em `apps/web/src/lib/data/rules.ts`):
 
 | Chave                                | Conteúdo                                                               |
 | ------------------------------------ | ---------------------------------------------------------------------- |
-| `daily:v7`                           | Envelope `{ app: "daily", version: 7, savedAt, data }` (formato atual) |
-| `daily:v6`, `daily:v6:pre-v7`        | Formato anterior e cópia antes de migrar; removidos 30 dias depois     |
+| `daily:v8`                           | Envelope `{ app: "daily", version: 8, savedAt, data }` (formato atual) |
+| `daily:v7`, `daily:v7:pre-v8`        | Formato anterior e cópia antes de migrar; removidos 30 dias depois     |
+| `daily:v6`, `daily:v6:pre-v7`        | Formato v6 e cópia antes de migrar; removidos 30 dias depois           |
 | `daily:v5`, `daily:v5:pre-v6`        | Formato v5 e cópia antes de migrar; removidos 30 dias depois           |
 | `daily:v4`, `daily:v4:pre-v5`        | Formato v4 e cópia antes de migrar; removidos 30 dias depois           |
 | `daily:v3`, `daily:v3:pre-v4`        | Formato v3 e cópia antes de migrar; removidos 30 dias depois           |
-| `daily:v7:backup`                    | Último estado **válido** anterior à gravação mais recente              |
-| `daily:v7:corrupt`                   | Cópia do dado ilegível, guardada para recuperação manual               |
-| `daily:v7:migrated-at`               | Quando a última migração rodou (marca o prazo da limpeza)              |
+| `daily:v8:backup`                    | Último estado **válido** anterior à gravação mais recente              |
+| `daily:v8:corrupt`                   | Cópia do dado ilegível, guardada para recuperação manual               |
+| `daily:v8:migrated-at`               | Quando a última migração rodou (marca o prazo da limpeza)              |
 | `daily:v2`, `daily:v1`               | Formatos antigos: lidos uma vez na migração e **nunca alterados**      |
 | `daily:v2:pre-v3`, `daily:v1:pre-v2` | Cópia do original feita **antes** de migrar                            |
 | `daily:v2:focus`                     | Sessão de foco ativa (fora do snapshot e do backup; chave histórica)   |
@@ -84,7 +85,7 @@ A chave leva a versão do formato; o campo `version` do envelope dispara as migr
 ### Fluxo de carregamento
 
 ```
-getItem(daily:v7) ─ null ─▶ getItem(daily:v6) ─ null ─▶ getItem(daily:v5) ─ null ─▶ getItem(daily:v4) ─ null ─▶ getItem(daily:v3) ─ null ─▶ getItem(daily:v2) ─ null ─▶ getItem(daily:v1) ─ null ─▶ vazio
+getItem(daily:v8) ─ null ─▶ getItem(daily:v7) ─ null ─▶ getItem(daily:v6) ─ null ─▶ getItem(daily:v5) ─ null ─▶ getItem(daily:v4) ─ null ─▶ getItem(daily:v3) ─ null ─▶ getItem(daily:v2) ─ null ─▶ getItem(daily:v1) ─ null ─▶ vazio
         │ (v2 ou v1 presentes: guarda o original em :pre-v3 / :pre-v2, migra e grava em daily:v3)
         │
         ▼ parseEnvelope (JSON → versão → migração → zod)
@@ -378,6 +379,46 @@ Compromisso “dia inteiro” (prazo 23:59 ou meia-noite) lembra na hora padrão
 
 - Sem mudança no esquema do Supabase (`user_data` guarda o envelope como está). App v6 em cache diante de uma nuvem v7 fica em “Atualize o app” e não envia; ele também não lê `daily:v7` (grava só em `daily:v6`, que o v7 já não usa). Testes em `lib/sync/engine-v7.test.ts`.
 - Os lembretes publicados (tabela `reminders`) são derivados: cada aparelho ativado republica a partir dos próprios dados; o mais recente vence.
+
+## Entidades da versão 8 (eventos em conjunto)
+
+| Campo            | Onde        | Tipo                                                         | Observação                                                                                                        |
+| ---------------- | ----------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `compartilhado?` | Compromisso | `{ conviteId, comUsuario, papel, estado }` (`isSharedEvent`) | `papel`: `convidante`/`convidado`; `estado`: `aguardando`/`aceito`/`expirado`; `comUsuario` = o @ da outra pessoa |
+
+- Quem convida cria o evento na hora (`aguardando`); ao saber do aceite vira `aceito` (“Com @amigo”), e um convite vencido vira `expirado`. Cancelar tira a marca. Uma ocorrência de série convidada sai da série (“só esta”) e vira um evento avulso.
+- Quem aceita: o **próprio aparelho** cria o evento a partir do instantâneo do convite (o servidor nunca escreve agendas), idempotente pelo `conviteId`; `convites_aceitos_pendentes_de_materializar` recupera o que faltou e `convites_confirmar_materializados` encerra. Depois do aceite, as cópias não se propagam. Duplicar um evento não leva a marca.
+
+### Migração v7 → v8
+
+1. Mesmo padrão: `daily:v7` → `daily:v7:pre-v8` (nunca reescrito), limpeza das chaves do v7 em 30 dias.
+2. Conversão: nenhuma (campo opcional). Exportar grava v8; importar aceita v1 a v8. Testes em `lib/data/v8-shared-events.test.ts`.
+
+| Versão | Mudança                                          |
+| ------ | ------------------------------------------------ |
+| 8      | `compartilhado` no compromisso; chave `daily:v8` |
+
+### Sincronização com o v8
+
+- Sem mudança no esquema do Supabase. App v7 em cache diante de uma nuvem v8 fica em “Atualize o app” e não envia (`lib/sync/engine-v8.test.ts`).
+- O `@` da outra pessoa vai na marca e, portanto, no backup e na sincronização da própria conta (é o único dado de outra pessoa gravado; nome e foto, não).
+- Riscos: dois aparelhos aceitando o mesmo convite ao mesmo tempo criam o evento cada um; a sincronização (último a gravar vence) fica com uma cópia, e o `conviteId` impede uma segunda materialização depois disso.
+
+## Supabase: caixa de notificações e convites (Prompt 20)
+
+Migrações `20261211000001`–`20261211000003` (reversões em `supabase/rollback/`, testes em `supabase/tests/inbox_security.test.sql`). Aplicar **depois** das do 15 e do 16.
+
+| Tabela          | Colunas principais                                                                                                                                                 | Regras                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notifications` | `id`, `user_id` (cascata), `tipo` (`amizade_pedido`, `amizade_aceita`, `convite_evento`, `convite_aceito`), `payload` (≤ 512 B), `criada_em`, `lida_em`            | o dono lê (RLS); marcar, apagar e contar só por função; inserção só por gatilho ou função; 90 dias                                                         |
+| `event_invites` | `id`, `de_user`, `para_user` (nulos ao excluir a conta), `instantaneo` (validado, ≤ 2 KB), `estado`, `criado_em`, `respondido_em`, `expira_em`, `materializado_em` | não para si; vence em 30 dias ou no início do evento; quem convidou vê `recusado` como `pendente`; excluir a conta apaga pendentes e anonimiza respondidos |
+| `inbox_prefs`   | `user_id`, `amizades`, `convites`                                                                                                                                  | só por função                                                                                                                                              |
+
+**Gatilhos aditivos:** `friend_requests` (pedido criado → aviso; pedido apagado → aviso some) e `friendships` (amizade criada → “aceitou seu pedido” para quem pediu).
+
+**Funções** (`SECURITY DEFINER`, `search_path = ''`, só `authenticated`): `convite_enviar` (20/dia, 20 pendentes, 10 para a mesma pessoa; só amigos ativos sem bloqueio, senão `nao_encontrado`), `convite_cancelar`, `convite_responder` (aceitar devolve o instantâneo), `convites_listar`, `convites_aceitos_pendentes_de_materializar`, `convites_confirmar_materializados`, `notificacoes_listar` (paginada), `notificacoes_marcar_lidas`, `notificacoes_apagar`, `notificacoes_contar_nao_lidas`, `notificacoes_prefs_ler`, `notificacoes_prefs_salvar`. `inbox_limpeza()` (só `service_role`, pelo `pg_cron`) vence convites e apaga o que passou de 90 dias.
+
+**Cliente:** `lib/notifications` (repositório, regras puras de convite e materialização, store em memória `useInbox`, limpo ao sair). O distintivo único de Notificações é atualizado ao abrir, ao focar e a cada 60 s, só com a aba visível e o perfil social ativo.
 
 ## Supabase: lembretes push (Prompt 19)
 

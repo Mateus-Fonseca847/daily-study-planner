@@ -137,6 +137,31 @@ export function PrivacyPage() {
           </p>
         </Block>
 
+        <Block title="Caixa de notificações e eventos em conjunto">
+          <p>
+            <strong>O que guardamos:</strong> os avisos da página Notificações (o tipo, quem gerou o
+            aviso, a data e se você já leu) e os convites para eventos em conjunto (quem convidou,
+            quem foi convidado, o título, a data, a hora, a duração, o tipo e a descrição do evento,
+            o estado e as datas de envio e resposta). As suas escolhas de “Amigos e convites” em
+            Preferências → Notificações também ficam no servidor.
+          </p>
+          <p>
+            <strong>Quem vê:</strong> cada aviso, só quem o recebe; cada convite, só as duas
+            pessoas. Quem convida nunca fica sabendo de uma recusa: o convite só deixa de valer. Ao
+            aceitar, o seu aparelho copia o evento para a sua agenda, com o @ de quem convidou;
+            depois disso, as duas cópias são independentes. Os dados de outras pessoas ficam só na
+            memória do aplicativo. <strong>Base legal:</strong> o seu consentimento para o perfil
+            social (LGPD, art. 7º, I).
+          </p>
+          <p>
+            <strong>Retenção e exclusão:</strong> um convite vence em até 30 dias ou quando o evento
+            começa; avisos são apagados em 90 dias, e convites respondidos, 90 dias depois da
+            resposta. Apagar um aviso o remove na hora. Excluir a conta apaga os convites ainda
+            pendentes e os seus avisos; nos convites já respondidos, o vínculo com a sua conta é
+            desfeito.
+          </p>
+        </Block>
+
         <Block title="Notificações (lembretes)">
           <p>
             São opcionais, precisam de conta e são ativadas por dispositivo, só quando você toca em
@@ -170,7 +195,7 @@ export function PrivacyPage() {
           <p>
             É um projeto sem garantia de disponibilidade. Mantenha um backup (Preferências →
             Exportar dados) dos estudos que importam. Esta política pode mudar; a data da última
-            revisão é <time dateTime="2026-12-07">07/12/2026</time> (versão {PRIVACY_POLICY_VERSION}
+            revisão é <time dateTime="2026-12-11">11/12/2026</time> (versão {PRIVACY_POLICY_VERSION}
             ). As regras de uso estão nos{' '}
             <Link to="/termos" data-touch="inline" className="underline">
               Termos de Serviço
