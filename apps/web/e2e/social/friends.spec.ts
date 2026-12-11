@@ -246,6 +246,12 @@ test.describe('Amizades', () => {
     await page.clock.runFor(120_000);
     expect(socialRequests(state)).toEqual([]);
 
+    // Abrir Notificações só lê o próprio perfil: nada de notificações nem convites (Prompt 20).
+    await page.goto('/notificacoes');
+    await expect(page.getByRole('button', { name: 'Ativar perfil social' })).toBeVisible();
+    await page.clock.runFor(120_000);
+    expect(socialRequests(state).filter((r) => r.includes('/rpc/'))).toEqual([]);
+
     await openSearch(page);
     await expect(searchDialog(page)).toContainText('Ative seu perfil social');
     await page.keyboard.press('Escape');
