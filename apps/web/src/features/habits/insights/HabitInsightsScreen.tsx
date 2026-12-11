@@ -101,108 +101,110 @@ export function HabitInsightsScreen({ habitId, origin, onClose }: HabitInsightsS
 
       <div
         className={cn(
-          'scroll-body flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-sheet-x py-4',
+          'scroll-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-sheet-x py-4',
           habitColorClass(habit.color),
         )}
       >
-        <SegmentedControl
-          aria-label="Período"
-          block
-          options={PERIOD_OPTIONS}
-          value={period}
-          onChange={setPeriod}
-        />
+        <div className="flex flex-col gap-5">
+          <SegmentedControl
+            aria-label="Período"
+            block
+            options={PERIOD_OPTIONS}
+            value={period}
+            onChange={setPeriod}
+          />
 
-        {insights.empty ? (
-          <p className="rounded-card bg-surface p-4 text-center text-md text-muted">
-            Ainda não há dias previstos para este hábito. As estatísticas aparecem depois do
-            primeiro dia.
-          </p>
-        ) : (
-          <>
-            <section
-              aria-label="Constância"
-              className="flex items-center gap-4 rounded-card bg-surface p-4"
-            >
-              <ConsistencyRing ratio={insights.consistency} />
-              <div className="flex min-w-0 flex-col gap-1">
-                <h3 className="text-md font-semibold text-fg">Constância</h3>
-                <p className="text-sm text-muted">
-                  Dias concluídos ÷ dias previstos nos últimos{' '}
-                  {INSIGHT_PERIODS.find((p) => p.id === period)!.long}. Descanso não conta contra.
-                </p>
-                {delta && (
-                  <p data-testid="insights-change" className="text-sm font-medium text-fg">
-                    {delta}
+          {insights.empty ? (
+            <p className="rounded-card bg-surface p-4 text-center text-md text-muted">
+              Ainda não há dias previstos para este hábito. As estatísticas aparecem depois do
+              primeiro dia.
+            </p>
+          ) : (
+            <>
+              <section
+                aria-label="Constância"
+                className="flex items-center gap-4 rounded-card bg-surface p-4"
+              >
+                <ConsistencyRing ratio={insights.consistency} />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className="text-md font-semibold text-fg">Constância</h3>
+                  <p className="text-sm text-muted">
+                    Dias concluídos ÷ dias previstos nos últimos{' '}
+                    {INSIGHT_PERIODS.find((p) => p.id === period)!.long}. Descanso não conta contra.
+                  </p>
+                  {delta && (
+                    <p data-testid="insights-change" className="text-sm font-medium text-fg">
+                      {delta}
+                    </p>
+                  )}
+                </div>
+              </section>
+
+              <section
+                aria-labelledby={`${titleId}-week`}
+                className="flex flex-col gap-2 rounded-card bg-surface p-4"
+              >
+                <h3 id={`${titleId}-week`} className="text-md font-semibold text-fg">
+                  Por dia da semana
+                </h3>
+                <WeekdayBars stats={insights.weekdays} />
+              </section>
+
+              <section
+                aria-labelledby={`${titleId}-trend`}
+                className="flex flex-col gap-2 rounded-card bg-surface p-4"
+              >
+                <h3 id={`${titleId}-trend`} className="text-md font-semibold text-fg">
+                  Tendência mês a mês
+                </h3>
+                <TrendLine trend={insights.trend} />
+              </section>
+
+              <section
+                aria-labelledby={`${titleId}-records`}
+                className="flex flex-col gap-3 rounded-card bg-surface p-4"
+              >
+                <h3 id={`${titleId}-records`} className="text-md font-semibold text-fg">
+                  Recordes e marcos
+                </h3>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-muted">Sequência atual</dt>
+                    <dd className="font-semibold text-fg">
+                      {formatDays(insights.records.current.length)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Melhor sequência</dt>
+                    <dd className="font-semibold text-fg">
+                      {formatDays(insights.records.best.length)}
+                    </dd>
+                    {best && <dd className="text-xs text-muted">{best}</dd>}
+                  </div>
+                  <div>
+                    <dt className="text-muted">Total de conclusões</dt>
+                    <dd className="font-semibold text-fg">{insights.records.totalDone}</dd>
+                  </div>
+                </dl>
+                {milestone ? (
+                  <div className="flex flex-col gap-1">
+                    <p className="text-sm text-fg" data-testid="insights-milestone">
+                      {`Faltam ${milestone.remaining} ${milestone.unit} para ${milestone.title}${milestone.level ? ` — ${milestone.level.toLowerCase()}` : ''}`}
+                    </p>
+                    <ProgressBar
+                      value={milestone.progress}
+                      aria-label={`Progresso até ${milestone.title}${milestone.level ? ` ${milestone.level}` : ''}`}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted">
+                    Todas as medalhas deste hábito já foram alcançadas.
                   </p>
                 )}
-              </div>
-            </section>
-
-            <section
-              aria-labelledby={`${titleId}-week`}
-              className="flex flex-col gap-2 rounded-card bg-surface p-4"
-            >
-              <h3 id={`${titleId}-week`} className="text-md font-semibold text-fg">
-                Por dia da semana
-              </h3>
-              <WeekdayBars stats={insights.weekdays} />
-            </section>
-
-            <section
-              aria-labelledby={`${titleId}-trend`}
-              className="flex flex-col gap-2 rounded-card bg-surface p-4"
-            >
-              <h3 id={`${titleId}-trend`} className="text-md font-semibold text-fg">
-                Tendência mês a mês
-              </h3>
-              <TrendLine trend={insights.trend} />
-            </section>
-
-            <section
-              aria-labelledby={`${titleId}-records`}
-              className="flex flex-col gap-3 rounded-card bg-surface p-4"
-            >
-              <h3 id={`${titleId}-records`} className="text-md font-semibold text-fg">
-                Recordes e marcos
-              </h3>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-muted">Sequência atual</dt>
-                  <dd className="font-semibold text-fg">
-                    {formatDays(insights.records.current.length)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted">Melhor sequência</dt>
-                  <dd className="font-semibold text-fg">
-                    {formatDays(insights.records.best.length)}
-                  </dd>
-                  {best && <dd className="text-xs text-muted">{best}</dd>}
-                </div>
-                <div>
-                  <dt className="text-muted">Total de conclusões</dt>
-                  <dd className="font-semibold text-fg">{insights.records.totalDone}</dd>
-                </div>
-              </dl>
-              {milestone ? (
-                <div className="flex flex-col gap-1">
-                  <p className="text-sm text-fg" data-testid="insights-milestone">
-                    {`Faltam ${milestone.remaining} ${milestone.unit} para ${milestone.title}${milestone.level ? ` — ${milestone.level.toLowerCase()}` : ''}`}
-                  </p>
-                  <ProgressBar
-                    value={milestone.progress}
-                    aria-label={`Progresso até ${milestone.title}${milestone.level ? ` ${milestone.level}` : ''}`}
-                  />
-                </div>
-              ) : (
-                <p className="text-sm text-muted">
-                  Todas as medalhas deste hábito já foram alcançadas.
-                </p>
-              )}
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
+        </div>
       </div>
     </ExpandingSheet>
   );
