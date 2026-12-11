@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startAchievements } from './lib/achievements/start';
 import { startAuth } from './lib/auth/auth-store';
+import { useData } from './lib/data/app-store';
+import { startInbox } from './lib/notifications/inbox-store';
 import { setupPwa } from './lib/pwa/register';
 import { startReminders } from './lib/reminders/publisher';
 import { installVisualViewport } from './lib/responsive/visual-viewport';
@@ -22,6 +24,7 @@ startSync();
 startAchievements();
 startSocial();
 startFriends();
+startInbox(useData);
 startReminders();
 
 const root = document.getElementById('root');

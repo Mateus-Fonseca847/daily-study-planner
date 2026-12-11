@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Checkbox';
 import { TextField } from '../../components/ui/Field';
 import { useAuth } from '../../lib/auth/auth-store';
+import { InboxPrefsSection } from '../notifications/InboxPrefsSection';
 import { usePush } from '../../lib/push/push-store';
 import type { NotificationPrefs } from '../../lib/push/api';
 
@@ -214,6 +215,7 @@ export function NotificationsSection() {
           </div>
         </>
       )}
+      <InboxPrefsSection />
     </section>
   );
 }

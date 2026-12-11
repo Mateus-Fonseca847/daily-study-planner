@@ -4,7 +4,7 @@ import { manualHabit, seedSnapshot } from './helpers';
 const NOW = new Date('2026-11-11T10:30:00');
 const habitCard = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const stored = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('daily:v7') ?? '{}').data);
+  page.evaluate(() => JSON.parse(localStorage.getItem('daily:v8') ?? '{}').data);
 
 /** As 8 cores do seletor (2 linhas × 4 colunas). */
 const PICKER = [

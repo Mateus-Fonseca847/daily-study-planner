@@ -59,7 +59,7 @@ describe('migração v5 → v6 (medalhas)', () => {
     expect(repo.issue).toBeNull();
     expect(storage.getItem(PRE_V6_KEY)).toBe(raw);
     expect(storage.getItem(LEGACY_V5_KEY)).toBe(raw);
-    expect(STORAGE_KEY).toBe('daily:v7');
+    expect(STORAGE_KEY).toBe('daily:v8');
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!).version).toBe(DATA_VERSION);
   });
 

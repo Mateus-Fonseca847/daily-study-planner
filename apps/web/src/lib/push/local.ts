@@ -3,7 +3,7 @@ import type { StorageLike } from '../data/local-storage-repository';
 import { DEFAULT_PREFS, type NotificationPrefs } from './api';
 
 /**
- * O que este aparelho sabe do push da conta (por conta, fora do `daily:v7`, do backup e da
+ * O que este aparelho sabe do push da conta (por conta, fora do `daily:v8`, do backup e da
  * sincronização): o dispositivo ativado, a cópia das preferências (para calcular os lembretes sem
  * rede), a assinatura do último plano publicado e o “outbox” (`dirty` = falta publicar).
  */

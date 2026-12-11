@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import { chipStyle, EVENT_TYPE_META } from '../../lib/event-meta';
 import { statusSuffix } from '../../lib/tasks/complete-control';
 import { RecurrenceIcon } from './RecurrenceIcon';
+import { SharedIcon } from './SharedIcon';
 
 interface EventChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title'> {
   eventType: EventType;
@@ -17,6 +18,8 @@ interface EventChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
   dragging?: boolean;
   /** Texto da regra numa ocorrência de série (mostra o ícone de repetição). */
   recurrence?: string | null;
+  /** Marca de evento em conjunto (“Aguardando @bia”, “Com @bia”): mostra o ícone de pessoas. */
+  shared?: string | null;
   /**
    * Controle irmão do botão principal (o “concluir com um clique”). Fica fora do `<button>` que
    * abre o painel: nunca um botão dentro de outro.
@@ -37,6 +40,7 @@ export function EventChip({
   selected,
   dragging,
   recurrence,
+  shared,
   trailing,
   className,
   ref,
@@ -61,7 +65,7 @@ export function EventChip({
       <button
         ref={ref}
         type="button"
-        aria-label={`${meta.label}: ${title}, ${time}${recurrence ? `, repete: ${recurrence}` : ''}${statusSuffix(status)}`}
+        aria-label={`${meta.label}: ${title}, ${time}${recurrence ? `, repete: ${recurrence}` : ''}${shared ? `, evento em conjunto: ${shared}` : ''}${statusSuffix(status)}`}
         title={title}
         aria-expanded={selected}
         className="flex min-w-0 flex-1 flex-col self-stretch rounded-sm px-2 py-chip-y text-left"
@@ -71,6 +75,7 @@ export function EventChip({
           <Icon aria-hidden strokeWidth={1.5} className="size-icon-sm shrink-0" />
           <span className="truncate">{meta.label}</span>
           {recurrence && <RecurrenceIcon label={recurrence} decorative />}
+          {shared && <SharedIcon label={shared} decorative />}
         </span>
         <span className={cn('truncate text-sm font-semibold text-fg', finished && 'line-through')}>
           {title}

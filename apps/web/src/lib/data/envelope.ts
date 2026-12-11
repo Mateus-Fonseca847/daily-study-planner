@@ -18,7 +18,7 @@ import {
 import { z } from 'zod';
 import { toLocalIso } from '../dates';
 
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
 export const APP_ID = 'daily';
 
 export type ParseResult =
@@ -274,6 +274,14 @@ function migrateV6(data: unknown): unknown {
   return data;
 }
 
+/**
+ * v7 → v8: eventos em conjunto. Só acrescenta o campo opcional `compartilhado` no compromisso,
+ * então nenhum dado muda: a migração só sobe a versão. Idempotente.
+ */
+function migrateV7(data: unknown): unknown {
+  return data;
+}
+
 interface MigrationContext {
   /** Relógio injetável: data de criação das metas padrão. */
   now: Date;
@@ -288,6 +296,7 @@ const MIGRATIONS: Record<number, (data: unknown, ctx: MigrationContext) => unkno
   4: (data) => migrateV4(data),
   5: (data) => migrateV5(data),
   6: (data) => migrateV6(data),
+  7: (data) => migrateV7(data),
 };
 
 /**

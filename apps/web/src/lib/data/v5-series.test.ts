@@ -85,14 +85,14 @@ describe('migração v4 → v5', () => {
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!).version).toBe(DATA_VERSION);
   });
 
-  it('importa v1 a v7 e recusa v8', () => {
+  it('importa v1 a v8 e recusa a seguinte', () => {
     expect(readBackupFile(raw).ok).toBe(true);
     expect(readBackupFile(JSON.stringify({ app: 'daily', version: 5, data: base() })).ok).toBe(
       true,
     );
-    expect(readBackupFile(JSON.stringify({ app: 'daily', version: 8, data: base() })).ok).toBe(
-      false,
-    );
+    expect(
+      readBackupFile(JSON.stringify({ app: 'daily', version: DATA_VERSION + 1, data: base() })).ok,
+    ).toBe(false);
     expect(
       readBackupFile(JSON.stringify({ version: 1, data: { subjects: [], events: [] } })).ok,
     ).toBe(true);

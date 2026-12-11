@@ -32,7 +32,8 @@ flowchart TB
     Auth["lib/auth (Supabase Auth, login com Google, PKCE)"]
     Sync["lib/sync (engine, reconcile, runtime)"]
     Social["lib/social (perfil, amizades em memória, contador, erros, cache, foto)"]
-    Supa[("Supabase: user_data, perfil social e bucket avatars (RLS)")]
+    Inbox["lib/notifications (caixa de entrada, convites, materialização, distintivo)"]
+    Supa[("Supabase: user_data, perfil social, notificações, convites e bucket avatars (RLS)")]
   end
   subgraph Resp["Responsividade"]
     Bp["lib/responsive (breakpoints, hooks, gestos, teclado virtual)"]
@@ -59,6 +60,8 @@ flowchart TB
   Sync --> Supa
   Auth --> Supa
   Auth --> Sync
+  Inbox --> Supa
+  Inbox --> Zustand
   Layout --> Shell
   Shell --> Bp
   Sheets --> Bp
@@ -97,6 +100,7 @@ flowchart TB
 | Tema por atributo (`data-theme`) e tokens por papel      | Os mesmos nomes de token valem nos dois temas; `theme-init.js` aplica o tema antes da 1ª pintura sem script inline (CSP intacta); a escolha é por dispositivo.                                                                                                                                                                                                                                                          |
 | Amizades só por funções, dados de outros só em memória   | O cliente não lê nem escreve `friend_requests`, `friendships`, `blocks` e `reports`: tudo passa por funções `social_*` com limite de taxa, que respondem com códigos e nunca revelam existência, idade, bloqueio ou recusa (sempre `nao_encontrado`). Listas, fotos de amigos (`blob:` de links assinados de 120 s, baixados sem cache) e o contador ficam no store `useFriends`, em memória, e somem ao sair da conta. |
 | Perfil social só no Supabase, com segurança no banco     | RLS, CHECKs, gatilhos e funções SECURITY DEFINER impõem as regras (@, idade, limites); o cliente só antecipa as mensagens. Nada do social no `daily:v6`; migrações versionadas que o dono aplica, testadas com pgTAP num Supabase local.                                                                                                                                                                                |
+| Convites: o servidor nunca escreve agendas               | O convite guarda só um instantâneo (título, data, hora, duração, tipo, descrição); quem aceita cria o evento no próprio aparelho, idempotente pelo `conviteId`, e uma função lista os aceitos ainda não materializados para recuperar falhas. Assim o JSON sincronizado de uma pessoa nunca é escrito por outra, e a recusa nunca é revelada a quem convidou.                                                           |
 | Medalhas gravadas, progresso calculado                   | A conquista é permanente, com data e nível estáveis (perfil público no futuro); o progresso sai dos dados a cada vez e nunca é gravado.                                                                                                                                                                                                                                                                                 |
 | Fixtures só em desenvolvimento                           | `import.meta.env.DEV` vira `false` no build e remove as fixtures do bundle de produção.                                                                                                                                                                                                                                                                                                                                 |
 

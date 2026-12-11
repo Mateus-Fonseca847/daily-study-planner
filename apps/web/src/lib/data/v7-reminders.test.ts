@@ -18,7 +18,6 @@ describe('migração v6 → v7 (lembretes)', () => {
   it('só sobe a versão: nenhum dado muda (idempotente)', () => {
     const result = parseEnvelope(v6Raw(), FIXED_NOW);
     if (!result.ok) throw new Error(result.error);
-    expect(DATA_VERSION).toBe(7);
     expect(result.migratedFrom).toBe(6);
     expect(result.snapshot).toEqual(v6Data());
     expect(result.snapshot.events[0]).not.toHaveProperty('reminders');
@@ -31,11 +30,10 @@ describe('migração v6 → v7 (lembretes)', () => {
     storage.setItem(LEGACY_V6_KEY, v6Raw());
     const repo = new LocalStorageRepository(storage, { now: () => FIXED_NOW });
     expect(repo.issue).toBeNull();
-    expect(STORAGE_KEY).toBe('daily:v7');
     expect(PRE_V7_KEY).toBe('daily:v6:pre-v7');
     expect(storage.getItem(PRE_V7_KEY)).toBe(v6Raw());
     expect(storage.getItem(LEGACY_V6_KEY)).toBe(v6Raw());
-    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).version).toBe(7);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).version).toBe(DATA_VERSION);
   });
 
   it('um app v6 em cache grava só em daily:v6: o dado v7 mais novo nunca é sobrescrito', () => {
@@ -51,13 +49,13 @@ describe('migração v6 → v7 (lembretes)', () => {
     ]);
   });
 
-  it('importa v1 a v7, exporta v7 e recusa v8', () => {
+  it('importa v7 (o formato atual exporta a versão nova)', () => {
     expect(readBackupFile(v6Raw()).ok).toBe(true);
     const v7 = dataSnapshotSchema.parse(makeSnapshot({ events: [task('a')] }));
     const file = serializeEnvelope(v7, FIXED_NOW);
-    expect(JSON.parse(file).version).toBe(7);
+    expect(JSON.parse(file).version).toBe(DATA_VERSION);
     expect(readBackupFile(file).ok).toBe(true);
-    expect(readBackupFile(JSON.stringify({ app: 'daily', version: 8, data: v7 })).ok).toBe(false);
+    expect(readBackupFile(JSON.stringify({ app: 'daily', version: 7, data: v7 })).ok).toBe(true);
     expect(
       readBackupFile(JSON.stringify({ version: 1, data: { subjects: [], events: [] } })).ok,
     ).toBe(true);

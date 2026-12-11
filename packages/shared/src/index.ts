@@ -13,3 +13,4 @@ export * from './recurrence';
 export * from './achievement';
 export * from './social';
 export * from './friends';
+export * from './invites';

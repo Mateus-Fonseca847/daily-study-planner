@@ -3,7 +3,6 @@ import type { ReportReason } from '@daily/shared';
 import { useAuth } from '../auth/auth-store';
 import { getSupabase } from '../cloud/client';
 import { SocialError, toSocialError } from './errors';
-import { startCounterPolling, type CounterPolling } from './friend-counter';
 import {
   createFriendsRepository,
   type BlockedPerson,
@@ -220,19 +219,17 @@ export function friendsActive(): boolean {
   return cached !== null && !cached.disabled;
 }
 
-/** Liga o contador de pedidos recebidos e a limpeza ao trocar de usuário. */
+/**
+ * Limpeza ao trocar de usuário. O distintivo da navegação agora é o das notificações
+ * (`lib/notifications/inbox-store.ts`); a contagem de pedidos continua dentro da página Amigos,
+ * atualizada quando as listas carregam.
+ */
 export function startFriends(): () => void {
   const currentUser = () => {
     const auth = useAuth.getState();
     return auth.status === 'signed-in' ? auth.user.id : null;
   };
   let lastUser = currentUser();
-  const polling: CounterPolling = startCounterPolling({
-    fetchCount: () => useFriends.getState().refreshCount(),
-    isActive: friendsActive,
-    doc: document,
-    win: window,
-  });
   const onChange = () => {
     const id = currentUser();
     if (id !== lastUser) {
@@ -240,7 +237,6 @@ export function startFriends(): () => void {
       resetFriends();
     }
     if (!friendsActive()) useFriends.setState({ incomingCount: 0 });
-    polling.refresh();
   };
   const offAuth = useAuth.subscribe(onChange);
   const offSocial = useSocial.subscribe((s, prev) => {
@@ -249,6 +245,5 @@ export function startFriends(): () => void {
   return () => {
     offAuth();
     offSocial();
-    polling.stop();
   };
 }

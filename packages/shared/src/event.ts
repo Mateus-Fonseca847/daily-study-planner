@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sharedEventSchema } from './invites';
 import { recurrenceSchema } from './recurrence';
 
 /** Tipos de compromisso (v4). A Tarefa é o padrão. */
@@ -74,6 +75,11 @@ export const studyEventSchema = z
         message: 'Há lembretes repetidos.',
       })
       .optional(),
+    /**
+     * Evento em conjunto (v8): a cópia DESTA pessoa de um convite (cada uma tem a sua; nada se
+     * propaga depois de aceito). Ausente = evento comum.
+     */
+    compartilhado: sharedEventSchema.optional(),
   })
   .refine((e) => e.end >= e.start, {
     message: 'O término não pode ser antes do início.',
@@ -133,6 +139,10 @@ export const occurrenceExceptionSchema = z.object({
 });
 
 export type OccurrenceException = z.infer<typeof occurrenceExceptionSchema>;
+
+/** O evento veio de um convite (em conjunto com um amigo). */
+export const isSharedEvent = (event: Pick<StudyEvent, 'compartilhado'>): boolean =>
+  event.compartilhado !== undefined;
 
 export const isExam = (event: StudyEvent): event is Exam => event.type === 'prova';
 

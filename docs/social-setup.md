@@ -2,7 +2,9 @@
 
 Este guia é para quem administra o projeto Supabase de produção. **Nada do perfil social é aplicado automaticamente**: o repositório só traz as migrações, as reversões e os testes. Você revisa e aplica.
 
-São dois conjuntos, **sempre nesta ordem**: as 4 migrações do **Prompt 15** (perfil social, `20261115…`) e depois as 4 do **Prompt 16** (amizades, busca, bloqueio e denúncia, `20261116…`). As do 16 dependem das do 15.
+São três conjuntos, **sempre nesta ordem**: as 4 migrações do **Prompt 15** (perfil social, `20261115…`), as 4 do **Prompt 16** (amizades, busca, bloqueio e denúncia, `20261116…`) e as 3 do **Prompt 20** (notificações e convites para eventos, `20261211…`). Cada conjunto depende dos anteriores.
+
+**Prompt 20 (pendente em produção):** as três migrações `20261211…` ainda **não** foram aplicadas. Sem elas, a página Notificações mostra “ainda não disponível” e o resto (inclusive Amigos) segue igual.
 
 **Estado da produção (15/11/2026):** as oito migrações do social foram aplicadas no projeto de produção, uma por vez e na ordem, com as conferências do §3 aprovadas. O histórico do projeto (`supabase_migrations.schema_migrations`) usa as mesmas versões dos arquivos de `supabase/migrations/`, que agora também inclui as três da sincronização (`20261030…`, já aplicadas): `supabase db push` não reaplica nada. As do 15 e do 16 são **só para quem monta um projeto novo**.
 
@@ -20,9 +22,13 @@ O front é seguro em qualquer ordem: sem as tabelas do 15, Preferências → Per
 | `supabase/migrations/20261116000002_friends_rls.sql`       | RLS ligada e nenhum acesso direto às tabelas novas                                                                                               |
 | `supabase/migrations/20261116000003_friends_functions.sql` | Funções `social_*` de busca, pedidos, amizades, bloqueios e denúncias (limite de taxa, sem vazamento)                                            |
 | `supabase/migrations/20261116000004_friends_avatars.sql`   | Política “amigos leem” a foto no bucket `avatars`                                                                                                |
+| `supabase/migrations/20261211000001_inbox_tables.sql`      | Prompt 20: `notifications`, `event_invites`, `inbox_prefs`, RLS, auxiliares e os gatilhos aditivos em `friend_requests` e `friendships`          |
+| `supabase/migrations/20261211000002_inbox_functions.sql`   | Funções `convite_*`, `convites_*` e `notificacoes_*` (SECURITY DEFINER, limite de taxa, sem vazamento)                                           |
+| `supabase/migrations/20261211000003_inbox_server.sql`      | `inbox_limpeza()` (só `service_role`) para o `pg_cron`                                                                                           |
 | `supabase/rollback/*.down.sql`                             | Reversão de cada migração (aplicar em ordem inversa)                                                                                             |
 | `supabase/tests/social_security.test.sql`                  | 84 testes de segurança do perfil (pgTAP), rodados no CI num Supabase local                                                                       |
 | `supabase/tests/friends_security.test.sql`                 | 159 testes de segurança das amizades (isolamento, limites, bloqueio, idade, foto, denúncias, exclusões)                                          |
+| `supabase/tests/inbox_security.test.sql`                   | Testes das notificações e convites (acesso direto, só amigos, bloqueio, limites, vencimento, recusa oculta, gatilhos, exclusão da conta)         |
 
 As migrações **só acrescentam**: não mexem em `public.user_data` nem em `public.delete_my_account()`, e as do 16 não alteram nada criado pelas do 15 (só acrescentam duas colunas em `profiles`, um gatilho e uma política nova no Storage).
 
@@ -83,13 +89,43 @@ Esperado: `rowsecurity = true` em todas; `anon = false` em todas as funções; `
 
 Depois, no app publicado, com a sua conta: Preferências → Perfil social → ativar, escolher @, enviar uma foto, trocar o nome, desativar, reativar e excluir. Para as amizades, com **duas contas adultas** (ex.: dois navegadores), ligue “Aparecer na busca por @” numa delas, busque pela outra na lupa, envie o pedido, aceite, confira a foto do amigo, bloqueie e desbloqueie, e denuncie (a denúncia aparece em `public.reports`, veja `docs/moderation.md`).
 
+### Prompt 20: notificações e convites
+
+Aplique `20261211000001`, `…002` e `…003`, nesta ordem (SQL Editor, um arquivo por vez, ou `db push`). Depois confira:
+
+```sql
+-- RLS ligada nas 3 tabelas novas
+select tablename, rowsecurity from pg_tables
+ where schemaname = 'public' and tablename in ('notifications','event_invites','inbox_prefs');
+-- O app só lê notifications (select = true); nada de gravar em nenhuma, nem ler convites
+select t, has_table_privilege('authenticated', 'public.' || t, 'select') as le,
+          has_table_privilege('authenticated', 'public.' || t, 'insert') as grava
+  from unnest(array['notifications','event_invites','inbox_prefs']) as t;
+-- Gatilhos novos (3 linhas: friend_requests_inbox, friend_requests_inbox_gone, friendships_inbox)
+select tgname from pg_trigger where tgname in
+  ('friend_requests_inbox','friend_requests_inbox_gone','friendships_inbox');
+-- Funções novas sem EXECUTE para anon
+select proname, has_function_privilege('anon', oid, 'EXECUTE') as anon
+  from pg_proc where proname like 'convite%' or proname like 'notificacoes_%';
+```
+
+Agende a limpeza diária (Database → Extensions: `pg_cron` ligado):
+
+```sql
+select cron.schedule('daily-inbox-cleanup', '23 6 * * *', $$ select public.inbox_limpeza() $$);
+```
+
+Push das notificações (avisos de amizade e convite pelo Web Push do Prompt 19) **não** está incluído: exigiria mudar o CHECK de `reminders.kind`, um objeto existente. Fica para uma etapa futura.
+
 ## 4. Deploy do front
 
 Mescle o PR e espere a Vercel publicar. A CSP **não muda**: a foto vem do Supabase com o token (`connect-src` já permite o domínio) e aparece por `blob:` (já permitido em `img-src`).
 
 ## 5. Reverter
 
-**Só as amizades (Prompt 16):** rode, nesta ordem, `supabase/rollback/20261116000004_friends_avatars.down.sql`, `…003_friends_functions.down.sql`, `…002_friends_rls.down.sql` e `…001_friends_tables.down.sql`. Isso apaga pedidos, amizades, bloqueios, **denúncias** (exporte `public.reports` antes, se precisar) e as colunas de suspensão; o perfil social do 15 continua. O app volta a mostrar “ainda não disponível” em Amigos.
+**Só as notificações e convites (Prompt 20):** `select cron.unschedule('daily-inbox-cleanup');` e rode `supabase/rollback/20261211000003_inbox_server.down.sql`, `…002_inbox_functions.down.sql` e `…001_inbox_tables.down.sql`, nesta ordem. Isso apaga avisos e convites (os eventos já aceitos continuam nas agendas, que são de cada pessoa); a página Notificações volta a “ainda não disponível”.
+
+**Só as amizades (Prompt 16):** reverta antes as do 20 (acima), se aplicadas. rode, nesta ordem, `supabase/rollback/20261116000004_friends_avatars.down.sql`, `…003_friends_functions.down.sql`, `…002_friends_rls.down.sql` e `…001_friends_tables.down.sql`. Isso apaga pedidos, amizades, bloqueios, **denúncias** (exporte `public.reports` antes, se precisar) e as colunas de suspensão; o perfil social do 15 continua. O app volta a mostrar “ainda não disponível” em Amigos.
 
 **Tudo (16 e depois 15):** primeiro as quatro do 16 (acima), depois as do 15, na ordem **inversa** (4, 3, 2, 1), pelo SQL Editor:
 

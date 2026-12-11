@@ -13,6 +13,7 @@ export type Theme = 'light' | 'dark';
 export const THEME_KEY = 'daily:theme';
 /** Chaves de dados do app: se alguma existe, quem abre é um usuário antigo (fica no escuro). */
 export const DATA_KEYS = [
+  'daily:v8',
   'daily:v7',
   'daily:v6',
   'daily:v5',

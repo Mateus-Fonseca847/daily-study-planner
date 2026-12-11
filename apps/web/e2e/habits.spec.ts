@@ -107,7 +107,7 @@ test.describe('Hábitos', () => {
 
   test('metas salvas no formato v2 viram hábitos, sem perder registros', async ({ page }) => {
     await page.addInitScript(() => {
-      if (localStorage.getItem('daily:v7')) return;
+      if (localStorage.getItem('daily:v8')) return;
       const goal = (id: string, title: string, kind: string, order: number) => ({
         id,
         title,
@@ -147,10 +147,10 @@ test.describe('Hábitos', () => {
     await expect(cell(page, 'Dormir 7h', '2026-11-09')).toHaveAttribute('data-state', 'feito');
 
     const keys = await page.evaluate(() => ({
-      v7: localStorage.getItem('daily:v7') !== null,
+      v8: localStorage.getItem('daily:v8') !== null,
       backup: localStorage.getItem('daily:v2:pre-v3') !== null,
     }));
-    expect(keys).toEqual({ v7: true, backup: true });
+    expect(keys).toEqual({ v8: true, backup: true });
     // Conta que já tinha dados: o hábito de água automático não é criado.
     await expect(habitCard(page, 'Água')).toHaveCount(0);
   });

@@ -17,6 +17,28 @@ interface PersonRowProps {
   menu?: readonly MenuItem[];
   /** No celular, as ações descem para a linha de baixo (várias ações: o nome continua legível). */
   stackOnPhone?: boolean;
+  /** Abre o perfil (amigos): o nome vira um botão “Ver perfil de @fulano”. */
+  onOpen?: () => void;
+}
+
+function PersonText({
+  name,
+  handle,
+  detail,
+}: {
+  name: string;
+  handle: string;
+  detail?: string | undefined;
+}) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-md font-medium text-fg">{name}</p>
+      <p className="truncate text-sm text-muted">
+        {handle}
+        {detail ? ` · ${detail}` : ''}
+      </p>
+    </div>
+  );
 }
 
 /** Uma pessoa numa lista: foto ou iniciais, nome, @, ações e o menu “…”. */
@@ -28,19 +50,28 @@ export function PersonRow({
   children,
   menu,
   stackOnPhone = false,
+  onOpen,
 }: PersonRowProps) {
   const name = displayName || username || 'Perfil indisponível';
   const handle = username ? `@${username}` : 'sem @';
   return (
     <li className="flex min-h-touch flex-wrap items-center gap-x-3 gap-y-2 border-b-hair py-3 last:border-b-0">
-      <SocialAvatar url={avatarUrl ?? null} name={name} size="md" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-md font-medium text-fg">{name}</p>
-        <p className="truncate text-sm text-muted">
-          {handle}
-          {detail ? ` · ${detail}` : ''}
-        </p>
-      </div>
+      {onOpen ? (
+        <button
+          type="button"
+          aria-label={`Ver perfil de ${handle}`}
+          onClick={onOpen}
+          className="-my-1 flex min-h-touch min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:bg-hover"
+        >
+          <SocialAvatar url={avatarUrl ?? null} name={name} size="md" />
+          <PersonText name={name} handle={handle} detail={detail} />
+        </button>
+      ) : (
+        <>
+          <SocialAvatar url={avatarUrl ?? null} name={name} size="md" />
+          <PersonText name={name} handle={handle} detail={detail} />
+        </>
+      )}
       <div
         className={cn(
           'flex shrink-0 items-center gap-2',

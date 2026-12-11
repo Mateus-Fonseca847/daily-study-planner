@@ -2,7 +2,7 @@ import { browserStorage } from '../browser-storage';
 
 /**
  * Cache local mínimo do PRÓPRIO perfil social, só para exibir (@, nome, versão da foto) sem ir ao
- * servidor. Fica fora do `daily:v7`, do backup e da sincronização; some ao sair da conta. Quem
+ * servidor. Fica fora do `daily:v8`, do backup e da sincronização; some ao sair da conta. Quem
  * nunca ativou não tem cache, e o app não faz nenhuma requisição social por isso.
  */
 export interface SocialCache {

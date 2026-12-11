@@ -63,10 +63,10 @@ export function BottomBar({ counts, moreActive, moreOpen, onMore }: BottomBarPro
       >
         <span className="relative inline-flex">
           <Ellipsis aria-hidden strokeWidth={1.5} className="size-icon" />
-          {counts.amigos > 0 && (
+          {counts.notificacoes > 0 && (
             <span className="absolute -top-2 left-full -ml-1.5 short:right-full short:left-auto short:-mr-1.5 short:ml-0">
-              <Badge variant="counter" label={counterLabel('amigos', counts.amigos)}>
-                {counts.amigos}
+              <Badge variant="counter" label={counterLabel('notificacoes', counts.notificacoes)}>
+                {counts.notificacoes}
               </Badge>
             </span>
           )}

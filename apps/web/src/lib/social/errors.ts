@@ -32,6 +32,8 @@ export type SocialErrorKind =
   | 'termo_invalido'
   | 'desativado'
   | 'suspenso'
+  // Convites (Prompt 20): 10 pendentes para a mesma pessoa.
+  | 'limite_pessoa'
   | 'desconhecido';
 
 export const SOCIAL_MESSAGES: Record<SocialErrorKind, string> = {
@@ -63,6 +65,7 @@ export const SOCIAL_MESSAGES: Record<SocialErrorKind, string> = {
   termo_invalido: 'Digite pelo menos 3 caracteres do @.',
   desativado: 'Seu perfil social está desativado. Reative em Preferências para usar amigos.',
   suspenso: 'Seu perfil social está suspenso. Amigos e busca ficam indisponíveis.',
+  limite_pessoa: 'Você já tem 10 convites aguardando esta pessoa.',
   desconhecido: 'Algo deu errado. Tente de novo.',
 };
 
