@@ -15,6 +15,8 @@ import { dueOf, filterByType, taskSections, type UpcomingGroup } from '../../lib
 import { useTypeFilter } from '../../lib/tasks/type-filter-store';
 import { openEventForm } from '../../lib/ui-store';
 import { RecurrenceIcon } from '../../components/ui/RecurrenceIcon';
+import { SharedIcon } from '../../components/ui/SharedIcon';
+import { sharedLabel } from '../../lib/notifications/invites';
 import { recurrenceText } from '../../lib/recurrence/view';
 import { buildCalendarSearch } from '../calendar/lib/views';
 import { CompleteButton } from './CompleteButton';
@@ -70,6 +72,12 @@ function TaskRow({
               <RecurrenceIcon label={rule} decorative />
               <span>{rule}</span>
               {moreThisWeek > 0 && <span>· +{moreThisWeek} nesta semana</span>}
+            </span>
+          )}
+          {task.compartilhado && (
+            <span className="inline-flex items-center gap-1">
+              <SharedIcon label={sharedLabel(task.compartilhado)} decorative />
+              <span>{sharedLabel(task.compartilhado)}</span>
             </span>
           )}
           {progress.total > 0 && (

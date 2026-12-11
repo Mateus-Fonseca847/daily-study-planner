@@ -4,10 +4,11 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Tabs } from '../../components/ui/Tabs';
-import type { FriendRequest } from '../../lib/social/friends-repository';
+import type { Friend, FriendRequest } from '../../lib/social/friends-repository';
 import { useFriends } from '../../lib/social/friends-store';
 import { EMPTY_LISTS } from '../../lib/social/friends-state';
 import { useToasts } from '../../lib/toast-store';
+import { FriendProfile } from './FriendProfile';
 import { friendlyError, FriendsGate, useFriendsGate } from './FriendsGate';
 import { PersonRow } from './PersonRow';
 import { SearchDialog } from './SearchDialog';
@@ -45,6 +46,7 @@ function FriendsContent({ onSearch }: { onSearch: () => void }) {
   const block = useFriends((s) => s.block);
   const unblock = useFriends((s) => s.unblock);
   const { menuFor, askRefuse, dialog } = usePersonActions();
+  const [profile, setProfile] = useState<Friend | null>(null);
 
   useEffect(() => {
     void load();
@@ -125,6 +127,7 @@ function FriendsContent({ onSearch }: { onSearch: () => void }) {
                     username={f.username}
                     avatarUrl={avatars[f.id] ?? null}
                     menu={menuFor(f, { friend: f })}
+                    onOpen={() => setProfile(f)}
                   />
                 ))}
               </ul>
@@ -231,6 +234,14 @@ function FriendsContent({ onSearch }: { onSearch: () => void }) {
           ))}
       </Tabs>
       {dialog}
+      {profile && (
+        <FriendProfile
+          friend={profile}
+          avatarUrl={avatars[profile.id] ?? null}
+          menu={menuFor(profile, { friend: profile })}
+          onClose={() => setProfile(null)}
+        />
+      )}
     </>
   );
 }

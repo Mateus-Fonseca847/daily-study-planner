@@ -7,6 +7,7 @@ import type { Draft } from '../data/repository';
 import { memoryRepo, task } from '../data/test-utils';
 import { SOCIAL_MESSAGES, SocialError, toSocialError } from '../social/errors';
 import { useSocial } from '../social/social-store';
+import { groupItems, itemText, snapshotWhen } from './present';
 import {
   eventFromSnapshot,
   firstFutureOccurrence,
@@ -400,5 +401,45 @@ describe('store da caixa de entrada (memória, otimista)', () => {
     expect(inboxActive()).toBe(true);
     useAuth.setState({ status: 'signed-out' } as never);
     expect(inboxActive()).toBe(false);
+  });
+});
+
+describe('apresentação da caixa de entrada', () => {
+  const at = (iso: string, patch: Partial<InboxItem> = {}): InboxItem => ({
+    id: Math.random(),
+    type: 'amizade_aceita',
+    createdAt: iso,
+    read: false,
+    person: bia,
+    ...patch,
+  });
+  const NOW = new Date('2026-12-11T15:00:00');
+
+  it('agrupa em Hoje, Esta semana e Antes (grupos vazios saem)', () => {
+    const groups = groupItems(
+      [at('2026-12-11T09:00:00'), at('2026-12-05T09:00:00'), at('2026-12-04T23:00:00')],
+      NOW,
+    );
+    expect(groups.map((g) => [g.group, g.items.length])).toEqual([
+      ['hoje', 1],
+      ['semana', 1],
+      ['antes', 1],
+    ]);
+    expect(groupItems([at('2026-11-01T09:00:00')], NOW).map((g) => g.group)).toEqual(['antes']);
+  });
+
+  it('texto por tipo e quando do convite', () => {
+    expect(itemText(at('', { type: 'amizade_pedido', request: { id: 1, pending: true } }))).toBe(
+      'quer ser seu amigo.',
+    );
+    expect(
+      itemText(
+        at('', { type: 'convite_aceito', invite: { id: ID_A, state: 'aceito', snapshot: snap } }),
+      ),
+    ).toBe('aceitou seu convite para “Estudar juntos”.');
+    expect(snapshotWhen(snap)).toBe('dom, 20/12 · 14:00 · 1h30');
+    expect(snapshotWhen({ ...snap, hora: null, duracao_min: null })).toBe(
+      'dom, 20/12 · dia inteiro',
+    );
   });
 });

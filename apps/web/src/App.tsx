@@ -6,6 +6,7 @@ import { CalendarPage } from './features/calendar/CalendarPage';
 import { ExamsPage } from './features/exams/ExamsPage';
 import { FriendsPage } from './features/friends/FriendsPage';
 import { HabitsPage } from './features/habits/HabitsPage';
+import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { FocusPage } from './features/focus/FocusPage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { PreferencesPage } from './features/preferences/PreferencesPage';
@@ -30,6 +31,7 @@ const PAGES: Record<string, ReactNode> = {
   '/foco': <FocusPage />,
   '/perfil': <ProfilePage />,
   '/amigos': <FriendsPage />,
+  '/notificacoes': <NotificationsPage />,
   '/preferencias': <PreferencesPage />,
 };
 

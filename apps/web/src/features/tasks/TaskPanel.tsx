@@ -16,6 +16,8 @@ import {
   RotateCcw,
   Shapes,
   Trash2,
+  UserPlus,
+  UsersRound,
   XCircle,
 } from 'lucide-react';
 import { EVENT_TYPES, subtaskListLabel, subtaskProgress, type EventType } from '@daily/shared';
@@ -54,6 +56,11 @@ import {
 } from '../../lib/forms/event-form';
 import { deleteSummary } from '../../lib/tasks/delete-text';
 import { openMoveTo } from '../../lib/tasks/move-store';
+import { inboxActive, useInbox } from '../../lib/notifications/inbox-store';
+import { sharedLabel } from '../../lib/notifications/invites';
+import { useToasts } from '../../lib/toast-store';
+import { friendlyError } from '../friends/FriendsGate';
+import { InviteDialog } from '../notifications/InviteDialog';
 import { CompleteButton } from './CompleteButton';
 import { ReminderChips } from './ReminderChips';
 import { RepeatDialog } from './RepeatDialog';
@@ -280,6 +287,10 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
     else setDeleteOpen(true);
   };
 
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const shared = event?.compartilhado;
+
   const menuItems: MenuItem[] = event
     ? [
         {
@@ -298,6 +309,9 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
         ...(event.type === 'prova'
           ? []
           : [{ label: 'Repetir…', icon: Repeat2, onSelect: () => setRepeatOpen(true) }]),
+        ...(event.type === 'prova' || event.compartilhado || !inboxActive()
+          ? []
+          : [{ label: 'Convidar amigo…', icon: UserPlus, onSelect: () => setInviteOpen(true) }]),
         event.status === 'cancelado'
           ? {
               label: 'Reabrir',
@@ -422,6 +436,33 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
               onChange={(next) => change('type', next)}
             />
           </MetaRow>
+
+          {event && shared && (
+            <MetaRow icon={UsersRound} label="Em conjunto">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-base text-fg">{sharedLabel(shared)}</span>
+                {shared.papel === 'convidante' && shared.estado === 'aguardando' && (
+                  <Button
+                    variant="outline"
+                    disabled={cancelling}
+                    onClick={() => {
+                      setCancelling(true);
+                      void useInbox
+                        .getState()
+                        .cancelInvite(event)
+                        .then(
+                          () => useToasts.getState().push({ message: 'Convite cancelado' }),
+                          (e: unknown) => useToasts.getState().push({ message: friendlyError(e) }),
+                        )
+                        .finally(() => setCancelling(false));
+                    }}
+                  >
+                    Cancelar convite
+                  </Button>
+                )}
+              </span>
+            </MetaRow>
+          )}
 
           {event && (
             <MetaRow icon={CircleDot} label="Status">
@@ -651,6 +692,9 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
           <p>{deleteSummary(event)}</p>
           <p>Dá para desfazer pelo aviso por alguns segundos; depois, não há como recuperar.</p>
         </DangerDialog>
+      )}
+      {inviteOpen && event && (
+        <InviteDialog event={series ?? event} onClose={() => setInviteOpen(false)} />
       )}
       {repeatOpen && event && (
         <RepeatDialog

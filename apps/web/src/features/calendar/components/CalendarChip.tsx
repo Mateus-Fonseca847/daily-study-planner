@@ -1,5 +1,6 @@
 import type { StudyEvent } from '@daily/shared';
 import { EventChip } from '../../../components/ui/EventChip';
+import { sharedLabel } from '../../../lib/notifications/invites';
 import { recurrenceText } from '../../../lib/recurrence/view';
 import type { ChipSize } from '../../../lib/tasks/complete-control';
 import { ChipComplete } from '../../tasks/ChipComplete';
@@ -26,6 +27,7 @@ export function CalendarChip({ event, selected, size, onSelect, dense }: Calenda
       time={eventTimeRange(event)}
       status={event.status}
       recurrence={recurrenceText(event)}
+      shared={event.compartilhado ? sharedLabel(event.compartilhado) : null}
       selected={selected}
       dragging={dragging}
       {...(dense ? { 'data-touch': 'dense' } : {})}
