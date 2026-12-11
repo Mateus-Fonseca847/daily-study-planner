@@ -69,7 +69,8 @@ test.describe('estatísticas do hábito', () => {
     });
     const dialog = await openShare(page);
     await expect(dialog.getByRole('button', { name: 'Compartilhar' })).toHaveCount(0);
-    await dialog.getByRole('radio', { name: 'Fundo transparente' }).click();
+    await expect(dialog.getByTestId('share-preview')).toHaveAttribute('data-format', 'adesivo');
+    await dialog.getByRole('checkbox', { name: 'Fundo transparente' }).check();
     await expect(dialog.getByTestId('share-preview')).toHaveAttribute(
       'data-format',
       'transparente',

@@ -29,10 +29,6 @@ import {
   svgToPng,
 } from './share-image';
 
-const FORMAT_OPTIONS = [
-  { value: 'adesivo', label: 'Adesivo' },
-  { value: 'transparente', label: 'Fundo transparente' },
-] as const;
 const THEME_OPTIONS = [
   { value: 'dark', label: 'Escuro' },
   { value: 'light', label: 'Claro' },
@@ -60,7 +56,8 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
   const currentTheme = useTheme((s) => s.theme);
   const months = useMemo(() => recentMonths(ctx.today, MONTHS), [ctx.today]);
   const [month, setMonth] = useState(months[0]!);
-  const [formatId, setFormat] = useState<ShareFormat>('adesivo');
+  const [transparent, setTransparent] = useState(false);
+  const formatId: ShareFormat = transparent ? 'transparente' : 'adesivo';
   const [theme, setTheme] = useState<Theme>(currentTheme);
   const [font, setFont] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,6 +65,7 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
   const iconRef = useRef<HTMLSpanElement>(null);
   const [iconMarkup, setIconMarkup] = useState('');
   const monthId = useId();
+  const transparentId = useId();
   const Icon = HABIT_ICON_COMPONENT[habit.icon];
 
   useEffect(() => {
@@ -175,18 +173,25 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
         </div>
         <div className="flex flex-wrap gap-3">
           <SegmentedControl
-            aria-label="Formato"
-            options={FORMAT_OPTIONS}
-            value={formatId}
-            onChange={setFormat}
-          />
-          <SegmentedControl
             aria-label="Tema da imagem"
             options={THEME_OPTIONS}
             value={theme}
             onChange={setTheme}
           />
         </div>
+        <label
+          htmlFor={transparentId}
+          className="flex items-center gap-2 text-base coarse:min-h-touch"
+        >
+          <input
+            id={transparentId}
+            type="checkbox"
+            checked={transparent}
+            onChange={(e) => setTransparent(e.target.checked)}
+            className="size-checkbox accent-accent-ink"
+          />
+          Fundo transparente
+        </label>
         {/* Fundo do tema da imagem atrás da pré-visualização: o formato transparente fica legível. */}
         <div
           className="flex justify-center rounded-md border-hair p-4"

@@ -163,7 +163,7 @@ export function shareCardSvg(input: ShareCardInput): string {
   // Adesivo: cartão de cantos redondos (fora dele, transparente). Transparente: sem fundo.
   if (L.cardRadius > 0) {
     parts.push(
-      `<rect data-card="" x="1" y="1" width="${L.width - 2}" height="${L.height - 2}" rx="${L.cardRadius}" fill="${c.bg}" stroke="${c.line}" stroke-width="2"/>`,
+      `<rect data-card="" width="${L.width}" height="${L.height}" rx="${L.cardRadius}" fill="${c.bg}"/>`,
     );
   }
 
