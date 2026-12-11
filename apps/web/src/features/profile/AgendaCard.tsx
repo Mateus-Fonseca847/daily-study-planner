@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CalendarDays, Plus } from 'lucide-react';
-import type { StudyEvent, Subject } from '@daily/shared';
+import type { StudyEvent } from '@daily/shared';
 import { CREATE_ITEMS } from '../../components/layout/CreateMenu';
 import { ChipComplete } from '../tasks/ChipComplete';
 import { statusSuffix } from '../../lib/tasks/complete-control';
@@ -21,13 +21,12 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 interface AgendaCardProps {
   events: readonly StudyEvent[];
-  subjects: readonly Subject[];
   today: string;
   now: Date;
 }
 
 /** Agenda de hoje: linha do tempo 06h–23h, cartões flutuantes escalonados e linha de “agora”. */
-export function AgendaCard({ events, subjects, today, now }: AgendaCardProps) {
+export function AgendaCard({ events, today, now }: AgendaCardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const items = layoutAgenda(events, today);
   const nowOffset = nowOffsetHours(now);
@@ -81,11 +80,7 @@ export function AgendaCard({ events, subjects, today, now }: AgendaCardProps) {
           style={{ height: `calc(${AGENDA_HOURS.length} * var(--ds-agenda-hour-h))` }}
         >
           {AGENDA_HOURS.map((hour) => (
-            <div
-              key={hour}
-              aria-hidden
-              className="flex h-hour items-start"
-            >
+            <div key={hour} aria-hidden className="flex h-hour items-start">
               <span className="w-agenda-label shrink-0 -translate-y-2.5 pr-3 text-md text-muted tabular-nums">
                 {String(hour).padStart(2, '0')}h
               </span>
@@ -116,7 +111,6 @@ export function AgendaCard({ events, subjects, today, now }: AgendaCardProps) {
             const meta = EVENT_TYPE_META[event.type];
             const style = chipStyle(event);
             const rule = recurrenceText(event);
-            const subject = subjects.find((s) => s.id === event.subjectId);
             return (
               <div
                 key={event.id}
@@ -145,7 +139,6 @@ export function AgendaCard({ events, subjects, today, now }: AgendaCardProps) {
                     {event.title}
                   </span>
                   <span className={cn('truncate text-xs', style.text)}>
-                    {subject ? `${subject.name} · ` : ''}
                     {meta.label}
                     {rule && <RecurrenceIcon label={rule} decorative className="ml-1 inline" />}
                   </span>

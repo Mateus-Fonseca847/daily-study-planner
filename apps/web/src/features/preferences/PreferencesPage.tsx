@@ -30,7 +30,6 @@ export function PreferencesPage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<DataSnapshot | null>(null);
   const current = {
-    subjects: useData((s) => s.subjects.length),
     events: useData((s) => s.events.length),
   };
 
@@ -83,9 +82,8 @@ export function PreferencesPage() {
           Backup
         </h2>
         <p className="text-md text-muted">
-          Seus dados ficam neste navegador (e na nuvem, se você entrou na conta) ({current.subjects}{' '}
-          matérias, {current.events} eventos). Exporte um arquivo JSON para guardar uma cópia ou
-          levar para outro computador.
+          Seus dados ficam neste navegador (e na nuvem, se você entrou na conta) ({current.events}{' '}
+          eventos). Exporte um arquivo JSON para guardar uma cópia ou levar para outro computador.
         </p>
         <div className="flex flex-wrap gap-2 stack-on-phone">
           <Button onClick={() => void exportData()}>
@@ -128,9 +126,8 @@ export function PreferencesPage() {
           }
         >
           <p className="pb-2 text-md text-soft">
-            Isto <strong>substitui</strong> os dados atuais ({current.subjects} matérias,{' '}
-            {current.events} eventos) pelos do arquivo ({pending.subjects.length} matérias,{' '}
-            {pending.events.length} eventos). Exporte antes se quiser guardar os atuais.
+            Isto <strong>substitui</strong> os dados atuais ({current.events} eventos) pelos do
+            arquivo ({pending.events.length} eventos). Exporte antes se quiser guardar os atuais.
           </p>
         </Modal>
       )}

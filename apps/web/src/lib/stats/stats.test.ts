@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, type FocusSession, type WaterLog } from '@daily/shared';
 import { createDataStore } from '../data/store';
-import { timedTask, exam, memoryRepo } from '../data/test-utils';
+import { memoryRepo } from '../data/test-utils';
 import {
   buildIndex,
-  examPrep,
   focusSecondsByDay,
-  nextExam,
-  upcomingPreps,
   variation,
   waterOn,
   waterPercent,
@@ -17,7 +14,6 @@ import {
 import { formatDays, formatHours, formatLiters, formatVariation, percentOf } from './format';
 
 const TODAY = '2026-11-10'; // terça-feira
-const NOW = new Date(2026, 10, 10, 10, 30);
 
 const make = (patch: Partial<StatsData> = {}): StatsData => ({
   events: [],
@@ -124,55 +120,6 @@ describe('água', () => {
     expect(waterPercent(700, 2000)).toBe(35);
     expect(waterPercent(3000, 2000)).toBe(100);
     expect(waterPercent(500, 0)).toBe(0);
-  });
-});
-
-describe('próxima prova e preparação', () => {
-  const soon = (id: string, patch: Record<string, unknown> = {}) =>
-    exam(id, 'mat', { start: '2026-11-14T09:30:00', end: '2026-11-14T11:30:00', ...patch });
-
-  it('é a primeira prova futura que não foi cancelada', () => {
-    const events = [
-      soon('passada', { start: '2026-11-01T09:00:00', end: '2026-11-01T11:00:00' }),
-      soon('cancelada', {
-        status: 'cancelado',
-        start: '2026-11-12T09:00:00',
-        end: '2026-11-12T10:00:00',
-      }),
-      soon('longe', { start: '2026-12-01T09:00:00', end: '2026-12-01T10:00:00' }),
-      soon('perto'),
-      timedTask('bloco'),
-    ];
-    expect(nextExam(events, NOW)?.id).toBe('perto');
-    expect(upcomingPreps(events, NOW, 5).map((p) => p.exam.id)).toEqual(['perto', 'longe']);
-    expect(upcomingPreps(events, NOW, 1)).toHaveLength(1);
-  });
-
-  it('sem prova: indefinida; prova em andamento ainda conta', () => {
-    expect(nextExam([], NOW)).toBeUndefined();
-    expect(
-      nextExam([soon('x', { start: '2026-11-10T09:00:00', end: '2026-11-10T12:00:00' })], NOW)?.id,
-    ).toBe('x');
-  });
-
-  it('preparação: % de conteúdos concluídos; sem conteúdos = 0 % com dica', () => {
-    const done = (n: number, total: number) =>
-      soon('p', {
-        subtasks: Array.from({ length: total }, (_, i) => ({
-          id: `c${i}`,
-          title: `C${i}`,
-          done: i < n,
-          order: i,
-        })),
-      });
-    expect(examPrep(done(3, 5))).toMatchObject({ done: 3, total: 5, percent: 60, hint: null });
-    expect(examPrep(done(0, 4)).percent).toBe(0);
-    expect(examPrep(done(4, 4)).percent).toBe(100);
-    expect(examPrep(done(0, 0))).toMatchObject({
-      total: 0,
-      percent: 0,
-      hint: 'Adicione conteúdos',
-    });
   });
 });
 

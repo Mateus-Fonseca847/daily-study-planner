@@ -381,7 +381,7 @@
 
   /* Dashboard de Estatísticas */
   --ds-stats-max-w: 72rem;
-  --ds-stats-cols: 1.5fr 1.5fr 1fr 2fr;
+  --ds-stats-cols: 1.5fr 1fr 2fr;
   --ds-stats-cols-lg: repeat(3, minmax(0, 1fr));
   --ds-stats-cols-md: repeat(2, minmax(0, 1fr));
   --ds-stats-cols-sm: minmax(0, 1fr);

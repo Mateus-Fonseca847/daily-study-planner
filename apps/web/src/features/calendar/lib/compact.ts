@@ -43,16 +43,13 @@ export interface DaySummaryInput {
   pendingHabits: number;
   /** O dia já passou ou é hoje (hábitos “pendentes”); senão são “agendados”. */
   habitsActionable: boolean;
-  /** Contagem regressiva da próxima prova (ex.: “em 3 dias”), se houver. */
-  examCountdown: string | null;
 }
 
-/** Resumo em uma linha do painel do Dia (celular): “2 hábitos pendentes · prova em 3 dias”. */
+/** Resumo em uma linha do painel do Dia (celular): “2 hábitos pendentes”. */
 export function daySummary({
   scheduledHabits,
   pendingHabits,
   habitsActionable,
-  examCountdown,
 }: DaySummaryInput): string {
   const parts: string[] = [];
   if (scheduledHabits === 0) parts.push('Sem hábitos');
@@ -60,6 +57,5 @@ export function daySummary({
     parts.push(plural(scheduledHabits, 'hábito agendado', 'hábitos agendados'));
   else if (pendingHabits === 0) parts.push('Hábitos em dia');
   else parts.push(plural(pendingHabits, 'hábito pendente', 'hábitos pendentes'));
-  parts.push(examCountdown ? `prova ${examCountdown}` : 'sem prova à vista');
   return parts.join(' · ');
 }

@@ -8,7 +8,6 @@ import {
   CircleDot,
   Clock3,
   Copy,
-  Library,
   BellRing,
   MoreHorizontal,
   NotebookPen,
@@ -20,7 +19,7 @@ import {
   UsersRound,
   XCircle,
 } from 'lucide-react';
-import { EVENT_TYPES, subtaskListLabel, subtaskProgress, type EventType } from '@daily/shared';
+import { subtaskListLabel, subtaskProgress, type EventType } from '@daily/shared';
 import { Button } from '../../components/ui/Button';
 import { DangerDialog } from '../../components/ui/DangerDialog';
 import { Menu, type MenuItem } from '../../components/ui/Menu';
@@ -36,6 +35,7 @@ import {
   duplicateEventWithToast,
   editOccurrenceWithUndo,
 } from '../../lib/data/actions';
+import { typeOptionsFor } from '../../lib/tasks/type-options';
 import { changesSeriesFields, type EditScope } from '../../lib/data/series';
 import { findView } from '../../lib/recurrence/expand';
 import { formatPreviewDate } from '../../lib/recurrence/presets';
@@ -47,7 +47,6 @@ import { EVENT_TYPE_META } from '../../lib/event-meta';
 import { appNow } from '../../lib/fixture';
 import {
   initialEventValues,
-  NEW_SUBJECT,
   sortedSubtasks,
   suggestEnd,
   validateEventForm,
@@ -78,8 +77,6 @@ interface TaskPanelProps {
   onClose: () => void;
 }
 
-const TYPE_OPTIONS = EVENT_TYPES.map((t) => ({ value: t, label: EVENT_TYPE_META[t].label }));
-
 const INPUT =
   'h-field min-w-0 rounded-md bg-hover px-2 text-base text-fg placeholder:text-muted aria-invalid:outline-1 aria-invalid:outline-danger';
 
@@ -101,8 +98,6 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
     date: useId(),
     time: useId(),
     end: useId(),
-    subject: useId(),
-    newSubject: useId(),
     notes: useId(),
     more: useId(),
   };
@@ -137,13 +132,10 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
     if (editing && !event) onClose();
   }, [editing, event, onClose]);
 
-  const subjectOptions = useMemo(
-    () => [
-      { value: '', label: 'Sem matéria' },
-      ...subjects.map((s) => ({ value: s.id, label: s.name })),
-      { value: NEW_SUBJECT, label: '+ Nova matéria…' },
-    ],
-    [subjects],
+  // Prova saiu dos eventos novos; uma Prova existente mantém o tipo e o rótulo.
+  const typeOptions = useMemo(
+    () => typeOptionsFor(event?.type).map((t) => ({ value: t, label: EVENT_TYPE_META[t].label })),
+    [event?.type],
   );
 
   /** Valida e grava. Na edição, preserva as subtarefas vivas e a data de criação. */
@@ -431,7 +423,7 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
             <SegmentedControl
               aria-label="Tipo"
               compact
-              options={TYPE_OPTIONS}
+              options={typeOptions}
               value={values.type}
               onChange={(next) => change('type', next)}
             />
@@ -608,38 +600,6 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
           />
           {moreOpen && (
             <div id={ids.more} className="flex flex-col gap-3">
-              <MetaRow icon={Library} label="Matéria" htmlFor={ids.subject}>
-                <select
-                  id={ids.subject}
-                  value={values.subjectId}
-                  onChange={(e) =>
-                    change('subjectId', e.target.value, e.target.value !== NEW_SUBJECT && editing)
-                  }
-                  className={cn(INPUT, 'flex-1')}
-                >
-                  {subjectOptions.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                {values.subjectId === NEW_SUBJECT && (
-                  <>
-                    <input
-                      id={ids.newSubject}
-                      aria-label="Nome da nova matéria"
-                      placeholder="Nome da matéria"
-                      value={values.newSubjectName}
-                      maxLength={60}
-                      aria-invalid={errors.newSubjectName ? true : undefined}
-                      onChange={(e) => change('newSubjectName', e.target.value, false)}
-                      onBlur={commit}
-                      className={cn(INPUT, 'flex-1')}
-                    />
-                    <FieldError message={errors.newSubjectName} />
-                  </>
-                )}
-              </MetaRow>
               <MetaRow icon={Clock3} label="Término" htmlFor={ids.end}>
                 <input
                   id={ids.end}

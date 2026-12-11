@@ -8,7 +8,7 @@ interface ScopeDialogProps {
   mode: 'editar' | 'excluir' | 'mover';
   /** Data da ocorrência, já formatada (“segunda, 16/11”). */
   when: string;
-  /** “Somente esta” fica indisponível quando a mudança não é pontual (tipo, matéria, repetição). */
+  /** “Somente esta” fica indisponível quando a mudança não é pontual (tipo, repetição). */
   allowThis?: boolean;
   onConfirm: (scope: EditScope) => void;
   onClose: () => void;
@@ -75,7 +75,7 @@ export function ScopeDialog({
               <span className="flex flex-col">
                 <span className="text-md font-medium">{o.label}</span>
                 <span className="text-sm text-muted">
-                  {disabled ? 'Tipo, matéria, repetição e subtarefas valem para a série.' : o.hint}
+                  {disabled ? 'Tipo, repetição e subtarefas valem para a série.' : o.hint}
                 </span>
               </span>
             </label>

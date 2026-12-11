@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBackupFile, readBackupFile } from './backup';
-import { exam, snapshot } from './test-utils';
+import { exam, makeSnapshot, snapshot, subject, task } from './test-utils';
 
 const now = new Date(2026, 10, 1, 12, 0);
 
@@ -48,5 +48,20 @@ describe('backup (exportar/importar)', () => {
     const result = readBackupFile(text);
     expect(result.ok).toBe(false);
     expect(!result.ok && result.error.length).toBeGreaterThan(0);
+  });
+
+  it('importa dados antigos com matérias e provas sem erro e sem perder nada (Prompt 23)', () => {
+    const old = makeSnapshot({
+      subjects: [subject('calc', 'Cálculo')],
+      events: [exam('p1', 'calc'), task('t1', { subjectId: 'calc' })],
+    });
+    const result = readBackupFile(createBackupFile(old, now).content);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.snapshot.subjects).toEqual(old.subjects);
+    expect(result.snapshot.events.map((e) => [e.type, e.subjectId])).toEqual([
+      ['prova', 'calc'],
+      ['tarefa', 'calc'],
+    ]);
   });
 });
