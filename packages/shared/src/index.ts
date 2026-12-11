@@ -14,3 +14,4 @@ export * from './achievement';
 export * from './social';
 export * from './friends';
 export * from './invites';
+export * from './challenges';

@@ -34,6 +34,14 @@ export type SocialErrorKind =
   | 'suspenso'
   // Convites (Prompt 20): 10 pendentes para a mesma pessoa.
   | 'limite_pessoa'
+  // Desafios (Prompt 22).
+  | 'cheio'
+  | 'limite_ativos'
+  | 'limite_semana'
+  | 'fora_da_janela'
+  | 'sem_registro'
+  | 'ja_publicado'
+  | 'sem_arquivo'
   | 'desconhecido';
 
 export const SOCIAL_MESSAGES: Record<SocialErrorKind, string> = {
@@ -66,6 +74,13 @@ export const SOCIAL_MESSAGES: Record<SocialErrorKind, string> = {
   desativado: 'Seu perfil social está desativado. Reative em Preferências para usar amigos.',
   suspenso: 'Seu perfil social está suspenso. Amigos e busca ficam indisponíveis.',
   limite_pessoa: 'Você já tem 10 convites aguardando esta pessoa.',
+  cheio: 'O desafio já tem 20 participantes.',
+  limite_ativos: 'Você já participa de 5 desafios ativos. Saia de um para entrar em outro.',
+  limite_semana: 'Você já criou 3 desafios nesta semana. Tente de novo em alguns dias.',
+  fora_da_janela: 'Registros só valem dentro do período e até 2 dias depois.',
+  sem_registro: 'Marque o hábito do dia antes de publicar.',
+  ja_publicado: 'Você já publicou o registro deste dia.',
+  sem_arquivo: 'A foto não terminou de enviar. Tente de novo.',
   desconhecido: 'Algo deu errado. Tente de novo.',
 };
 
