@@ -12,23 +12,27 @@ O front é seguro em qualquer ordem: sem as tabelas do 15, Preferências → Per
 
 ## O que vem no repositório
 
-| Caminho                                                    | O que é                                                                                                                                          |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `supabase/migrations/20261115000001_social_tables.sql`     | Tabelas (`profiles`, `profile_private`, `consents`, `username_history`, `reserved_usernames`, `social_rate_limits`), regras do @ e gatilho       |
-| `supabase/migrations/20261115000002_social_rls.sql`        | RLS e permissões (só o dono acessa o que é seu)                                                                                                  |
-| `supabase/migrations/20261115000003_social_functions.sql`  | Funções `social_*` (SECURITY DEFINER, `search_path` vazio, limite de taxa)                                                                       |
-| `supabase/migrations/20261115000004_social_avatars.sql`    | Bucket privado `avatars` (300 KB, só WebP) e políticas do Storage                                                                                |
-| `supabase/migrations/20261116000001_friends_tables.sql`    | Prompt 16: `friend_requests`, `friendships`, `blocks`, `reports`, colunas de suspensão em `profiles`, auxiliares internas e o gatilho de limpeza |
-| `supabase/migrations/20261116000002_friends_rls.sql`       | RLS ligada e nenhum acesso direto às tabelas novas                                                                                               |
-| `supabase/migrations/20261116000003_friends_functions.sql` | Funções `social_*` de busca, pedidos, amizades, bloqueios e denúncias (limite de taxa, sem vazamento)                                            |
-| `supabase/migrations/20261116000004_friends_avatars.sql`   | Política “amigos leem” a foto no bucket `avatars`                                                                                                |
-| `supabase/migrations/20261211000001_inbox_tables.sql`      | Prompt 20: `notifications`, `event_invites`, `inbox_prefs`, RLS, auxiliares e os gatilhos aditivos em `friend_requests` e `friendships`          |
-| `supabase/migrations/20261211000002_inbox_functions.sql`   | Funções `convite_*`, `convites_*` e `notificacoes_*` (SECURITY DEFINER, limite de taxa, sem vazamento)                                           |
-| `supabase/migrations/20261211000003_inbox_server.sql`      | `inbox_limpeza()` (só `service_role`) para o `pg_cron`                                                                                           |
-| `supabase/rollback/*.down.sql`                             | Reversão de cada migração (aplicar em ordem inversa)                                                                                             |
-| `supabase/tests/social_security.test.sql`                  | 84 testes de segurança do perfil (pgTAP), rodados no CI num Supabase local                                                                       |
-| `supabase/tests/friends_security.test.sql`                 | 159 testes de segurança das amizades (isolamento, limites, bloqueio, idade, foto, denúncias, exclusões)                                          |
-| `supabase/tests/inbox_security.test.sql`                   | Testes das notificações e convites (acesso direto, só amigos, bloqueio, limites, vencimento, recusa oculta, gatilhos, exclusão da conta)         |
+| Caminho                                                       | O que é                                                                                                                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/migrations/20261115000001_social_tables.sql`        | Tabelas (`profiles`, `profile_private`, `consents`, `username_history`, `reserved_usernames`, `social_rate_limits`), regras do @ e gatilho                    |
+| `supabase/migrations/20261115000002_social_rls.sql`           | RLS e permissões (só o dono acessa o que é seu)                                                                                                               |
+| `supabase/migrations/20261115000003_social_functions.sql`     | Funções `social_*` (SECURITY DEFINER, `search_path` vazio, limite de taxa)                                                                                    |
+| `supabase/migrations/20261115000004_social_avatars.sql`       | Bucket privado `avatars` (300 KB, só WebP) e políticas do Storage                                                                                             |
+| `supabase/migrations/20261116000001_friends_tables.sql`       | Prompt 16: `friend_requests`, `friendships`, `blocks`, `reports`, colunas de suspensão em `profiles`, auxiliares internas e o gatilho de limpeza              |
+| `supabase/migrations/20261116000002_friends_rls.sql`          | RLS ligada e nenhum acesso direto às tabelas novas                                                                                                            |
+| `supabase/migrations/20261116000003_friends_functions.sql`    | Funções `social_*` de busca, pedidos, amizades, bloqueios e denúncias (limite de taxa, sem vazamento)                                                         |
+| `supabase/migrations/20261116000004_friends_avatars.sql`      | Política “amigos leem” a foto no bucket `avatars`                                                                                                             |
+| `supabase/migrations/20261211000001_inbox_tables.sql`         | Prompt 20: `notifications`, `event_invites`, `inbox_prefs`, RLS, auxiliares e os gatilhos aditivos em `friend_requests` e `friendships`                       |
+| `supabase/migrations/20261211000002_inbox_functions.sql`      | Funções `convite_*`, `convites_*` e `notificacoes_*` (SECURITY DEFINER, limite de taxa, sem vazamento)                                                        |
+| `supabase/migrations/20261211000003_inbox_server.sql`         | `inbox_limpeza()` (só `service_role`) para o `pg_cron`                                                                                                        |
+| `supabase/migrations/20261212000001_challenges_tables.sql`    | Prompt 22: `challenges`, `challenge_members`, `challenge_checkins`, `challenge_posts`, RLS, auxiliares e gatilhos (inclui um gatilho novo em `profiles`)      |
+| `supabase/migrations/20261212000002_challenges_functions.sql` | Funções `desafio_*` e `desafios_listar` (SECURITY DEFINER, limite de taxa, ranking calculado no servidor)                                                     |
+| `supabase/migrations/20261212000003_challenges_media.sql`     | Bucket privado `challenge-media` (400 KB, só WebP) e políticas por participação                                                                               |
+| `supabase/rollback/*.down.sql`                                | Reversão de cada migração (aplicar em ordem inversa)                                                                                                          |
+| `supabase/tests/social_security.test.sql`                     | 84 testes de segurança do perfil (pgTAP), rodados no CI num Supabase local                                                                                    |
+| `supabase/tests/friends_security.test.sql`                    | 159 testes de segurança das amizades (isolamento, limites, bloqueio, idade, foto, denúncias, exclusões)                                                       |
+| `supabase/tests/challenges_security.test.sql`                 | Testes dos desafios (isolamento, só amigos da mesma faixa, bloqueio, limites, janela de 2 dias, pontuação e desempate, fotos, denúncias, exclusão em cascata) |
+| `supabase/tests/inbox_security.test.sql`                      | Testes das notificações e convites (acesso direto, só amigos, bloqueio, limites, vencimento, recusa oculta, gatilhos, exclusão da conta)                      |
 
 As migrações **só acrescentam**: não mexem em `public.user_data` nem em `public.delete_my_account()`, e as do 16 não alteram nada criado pelas do 15 (só acrescentam duas colunas em `profiles`, um gatilho e uma política nova no Storage).
 
@@ -117,11 +121,31 @@ select cron.schedule('daily-inbox-cleanup', '23 6 * * *', $$ select public.inbox
 
 Push das notificações (avisos de amizade e convite pelo Web Push do Prompt 19) **não** está incluído: exigiria mudar o CHECK de `reminders.kind`, um objeto existente. Fica para uma etapa futura.
 
+### Prompt 22: desafios em grupo
+
+Aplique `20261212000001`, `…002` e `…003`, nesta ordem (SQL Editor, um arquivo por vez, ou `db push`). Pré-requisito: as do 15 e do 16. Depois confira:
+
+```sql
+-- RLS ligada nas 4 tabelas novas e nenhum privilégio direto para o app
+select tablename, rowsecurity,
+       has_table_privilege('authenticated', 'public.' || tablename, 'select') as le
+  from pg_tables where schemaname = 'public' and tablename like 'challenge%';
+-- Bucket privado, 400 KB, só WebP
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'challenge-media';
+-- Funções sem EXECUTE para anon
+select proname, has_function_privilege('anon', oid, 'EXECUTE') as anon
+  from pg_proc where proname like 'desafio%';
+```
+
+Denúncias de registros chegam em `public.reports` com `detail` começando por “Desafio <id>, post #<n>” (veja `docs/moderation.md`).
+
 ## 4. Deploy do front
 
 Mescle o PR e espere a Vercel publicar. A CSP **não muda**: a foto vem do Supabase com o token (`connect-src` já permite o domínio) e aparece por `blob:` (já permitido em `img-src`).
 
 ## 5. Reverter
+
+**Só os desafios (Prompt 22):** esvazie o bucket `challenge-media` pelo painel e rode `supabase/rollback/20261212000003_challenges_media.down.sql`, `…002_challenges_functions.down.sql` e `…001_challenges_tables.down.sql`, nesta ordem. Isso apaga desafios, registros e posts; a página Desafios volta a “ainda não disponível”.
 
 **Só as notificações e convites (Prompt 20):** `select cron.unschedule('daily-inbox-cleanup');` e rode `supabase/rollback/20261211000003_inbox_server.down.sql`, `…002_inbox_functions.down.sql` e `…001_inbox_tables.down.sql`, nesta ordem. Isso apaga avisos e convites (os eventos já aceitos continuam nas agendas, que são de cada pessoa); a página Notificações volta a “ainda não disponível”.
 

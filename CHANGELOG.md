@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado (desafios em grupo)
+
+- **Página Desafios** (barra lateral e “Mais”): grupos de 2 a 20 amigos competindo num hábito por 7 a 90 dias. Cartões quadrados com o pódio (1º maior no centro, 2º e 3º aos lados, medalha com ícone e posição; iniciais sem foto), o nome e “faltam N dias”/“encerrado”; cartão “+” e convites no topo (e em Notificações).
+- **Tela do desafio**, saindo do cartão: participantes, descrição, período e hábito; **Ranking** (dias concluídos, sequência no desafio, a sua linha destacada) e **Registros** (feed com foto opcional e legenda, Denunciar/Apagar) em abas deslizantes por arrasto, rolagem ou toque; lado a lado a partir de 1024 px.
+- Cada participante vincula um hábito seu: marcar ou desmarcar publica ou remove o registro do dia (até 2 dias depois). A pontuação é calculada no servidor; empate: maior sequência, depois quem chegou antes.
+- Supabase (só arquivos; o dono aplica pelo `docs/social-setup.md`): tabelas `challenges`, `challenge_members`, `challenge_checkins`, `challenge_posts` com RLS, funções `desafio_*`, bucket privado `challenge-media` (400 KB, WebP) e testes pgTAP. Denúncias de registros entram na fila de `reports`.
+
 ### Adicionado (estatísticas do hábito e compartilhar o mês)
 
 - **Estatísticas do hábito**: botão em cada cartão do Painel (e no menu “…”) e na tela do hábito, que abre com a mesma transição do cartão. Período de 30 dias, 90 dias ou 12 meses (padrão 90), anel “X/Y dias concluídos”, conclusão por dia da semana (só dias previstos; descanso não conta contra), tendência mês a mês com a variação em pontos, recordes com datas e a próxima medalha. Água conta “meta batida”.
