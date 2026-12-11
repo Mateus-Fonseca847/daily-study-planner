@@ -56,37 +56,6 @@ test.describe('paleta completa de cores', () => {
     await expect(habitCard(page, 'Hábito Fúcsia')).toHaveClass(/habit-fucsia\b/);
   });
 
-  test('matéria: escolher pelo teclado na grade e ver a bolinha na lista', async ({ page }) => {
-    await seedSnapshot(page, {});
-    await page.goto('/materias');
-    await page.getByRole('button', { name: 'Criar', exact: true }).first().click();
-    await page.getByRole('menuitem', { name: 'Matéria' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Nova matéria' });
-    await dialog.getByLabel('Nome').fill('Química');
-    const picker = dialog.getByRole('radiogroup', { name: 'Cor da matéria' });
-    // Tab entra na grade pela cor marcada (a primeira sugerida é Vermelho).
-    await picker.getByRole('radio', { name: 'Vermelho' }).focus();
-    // ↓ desce para Verde (mesma coluna); → → chega ao Azul.
-    for (const key of ['ArrowDown', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(key);
-    await expect(picker.getByRole('radio', { name: 'Azul', exact: true })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(picker.getByRole('radio', { name: 'Azul', exact: true })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('Space');
-    await expect(picker.getByRole('radio', { name: 'Amarelo' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await picker.getByRole('radio', { name: 'Azul', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.locator('main .bg-subject-azul')).toHaveCount(1);
-    await page.reload();
-    expect((await stored(page)).subjects[0].color).toBe('azul');
-  });
-
   test('cores da paleta antiga não mudam (sem marca no seletor); cor desconhecida aparece como Cinza e não se perde ao salvar', async ({
     page,
   }) => {

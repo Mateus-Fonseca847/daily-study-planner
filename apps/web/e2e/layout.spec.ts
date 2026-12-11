@@ -5,9 +5,7 @@ const NOW = new Date('2026-10-29T10:30:00');
 
 const ROUTES = [
   ['calendário', '/calendario?fixture=views'],
-  ['provas', '/provas?fixture=views'],
   ['tarefas', '/tarefas?fixture=views'],
-  ['matérias', '/materias?fixture=views'],
   ['hábitos', '/habitos?fixture=habits'],
   ['foco', '/foco?fixture=focus'],
   ['perfil', '/perfil?fixture=stats'],

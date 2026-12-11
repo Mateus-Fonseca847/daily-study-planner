@@ -83,16 +83,16 @@ test.describe('PWA (build de produção)', () => {
 
   test('offline: /habitos e /foco abrem e os dados continuam lá', async ({ page, context }) => {
     const errors = collectErrors(page);
-    await page.goto('/materias');
+    await page.goto('/tarefas');
     await waitControlled(page);
 
     // Cria um dado para conferir a persistência.
     await page.getByRole('button', { name: 'Criar', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Matéria' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Nova matéria' });
-    await dialog.getByLabel('Nome').fill('Cálculo offline');
-    await dialog.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.getByText('Cálculo offline').locator('visible=true').first()).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Tarefa' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nova tarefa' });
+    await dialog.getByLabel('Título', { exact: true }).fill('Tarefa offline');
+    await dialog.getByRole('button', { name: 'Criar tarefa' }).click();
+    await expect(page.getByText('Tarefa offline').locator('visible=true').first()).toBeVisible();
 
     await context.setOffline(true);
 
@@ -103,8 +103,8 @@ test.describe('PWA (build de produção)', () => {
     }
     await expect(page.getByText('Offline', { exact: true })).toBeVisible();
 
-    await page.goto('/materias');
-    await expect(page.getByText('Cálculo offline').locator('visible=true').first()).toBeVisible();
+    await page.goto('/tarefas');
+    await expect(page.getByText('Tarefa offline').locator('visible=true').first()).toBeVisible();
 
     await context.setOffline(false);
     expect(errors.filter((e) => !/net::ERR|Failed to load resource/.test(e))).toEqual([]);
@@ -125,7 +125,7 @@ test.describe('PWA (build de produção)', () => {
 
   test('as rotas principais carregam sem erros de console', async ({ page }) => {
     const errors = collectErrors(page);
-    for (const path of ['/calendario', '/provas', '/tarefas', '/habitos', '/foco', '/perfil']) {
+    for (const path of ['/calendario', '/tarefas', '/habitos', '/foco', '/perfil']) {
       await page.goto(path);
       await expect(page.locator('main')).toBeVisible();
     }
