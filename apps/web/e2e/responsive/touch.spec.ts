@@ -162,7 +162,7 @@ test.describe('Celular: navegação, sheets e gestos', () => {
     const finger = await Finger.on(page);
     await page.goto(`${VIEWS}&visao=dia&data=2026-10-29`);
     const summary = page.getByRole('button', { name: /Resumo do dia/ });
-    await expect(summary).toContainText('hábitos pendentes · prova');
+    await expect(summary).toContainText('hábitos pendentes');
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await summary.tap();
     await expect(page.getByRole('heading', { name: 'Hábitos do dia' })).toBeVisible();

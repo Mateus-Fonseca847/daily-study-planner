@@ -135,7 +135,7 @@ test.describe('CSP no celular (build de produção)', () => {
     await page.getByRole('menuitem', { name: 'Tarefa' }).tap();
     await expect(page.getByRole('dialog', { name: 'Nova tarefa' })).toBeVisible();
     await page.getByLabel('Título', { exact: true }).fill('Revisar');
-    await page.getByRole('button', { name: 'Criar tarefa' }).tap();
+    await page.getByRole('button', { name: 'Criar tarefa' }).first().tap();
     await expect(page.getByRole('dialog', { name: 'Nova tarefa' })).toBeHidden();
 
     for (const view of ['Semana', 'Dia', 'Mês']) {

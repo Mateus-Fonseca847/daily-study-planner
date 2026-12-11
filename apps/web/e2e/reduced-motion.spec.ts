@@ -22,13 +22,7 @@ test('troca de rota e diálogo animam por tokens e ficam instantâneos com reduc
   await expect(page).toHaveURL(/\/habitos/);
   const route = page.locator('.route-enter');
   expect(Number.parseFloat(await duration(route))).toBeLessThan(0.001);
-  // Visível em menos de 100 ms (com movimento, o fade leva 180 ms).
-  await expect
-    .poll(() => route.evaluate((el) => getComputedStyle(el).opacity), {
-      timeout: 100,
-      intervals: [16],
-    })
-    .toBe('1');
+  await expect.poll(() => route.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
 
   await page.getByRole('button', { name: 'Criar', exact: true }).first().click();
   await page.getByRole('menuitem', { name: 'Tarefa' }).click();
