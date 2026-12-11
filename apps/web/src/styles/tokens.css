@@ -460,6 +460,15 @@
   --ds-expand-ease: cubic-bezier(0.2, 0, 0, 1);
   /* Fração da abertura em que o conteúdo começa a aparecer (texto não distorce na escala). */
   --ds-expand-content-at: 0.55;
+
+  /* Estatísticas do hábito (Prompt 21): gráficos em SVG na cor do hábito. */
+  --ds-insights-bars-h: 8rem;
+  --ds-insights-trend-h: 4.5rem;
+  --ds-insights-ring: 8.5rem;
+  /* Cartão do Painel: os dois botões do canto (estatísticas e “…”). */
+  --ds-board-actions-w: 3.25rem;
+  /* Pré-visualização da imagem para compartilhar. */
+  --ds-share-preview-h: 22rem;
 }
 
 /*

@@ -230,6 +230,11 @@
   --spacing-board-pad: var(--ds-board-card-pad);
   --spacing-board-inner: var(--ds-board-inner-gap);
   --spacing-board-head: var(--ds-board-head-h);
+  --spacing-board-actions: var(--ds-board-actions-w);
+  --spacing-insights-bars: var(--ds-insights-bars-h);
+  --spacing-insights-trend: var(--ds-insights-trend-h);
+  --spacing-insights-ring: var(--ds-insights-ring);
+  --spacing-share-preview: var(--ds-share-preview-h);
   --spacing-board-heat-gap: var(--ds-board-heat-gap);
   --spacing-focus-gap: var(--ds-focus-gap);
   --spacing-focus-panel: var(--ds-focus-panel-w);
@@ -486,6 +491,13 @@
 }
 @utility habit-bg {
   background-color: var(--habit);
+}
+/* Gráficos em SVG na cor do hábito. */
+@utility habit-fill {
+  fill: var(--habit);
+}
+@utility habit-stroke {
+  stroke: var(--habit);
 }
 @utility habit-bg-soft {
   background-color: color-mix(in srgb, var(--habit) var(--ds-habit-soft-mix), transparent);

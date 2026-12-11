@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado (estatísticas do hábito e compartilhar o mês)
+
+- **Estatísticas do hábito**: botão em cada cartão do Painel (e no menu “…”) e na tela do hábito, que abre com a mesma transição do cartão. Período de 30 dias, 90 dias ou 12 meses (padrão 90), anel “X/Y dias concluídos”, conclusão por dia da semana (só dias previstos; descanso não conta contra), tendência mês a mês com a variação em pontos, recordes com datas e a próxima medalha. Água conta “meta batida”.
+- **Compartilhar o mês**: escolhe o mês e o tema (claro/escuro), com pré-visualização. Por padrão, um adesivo: quadrado pequeno para o canto do story, só com ícone, nome, mês e calendário. Com “Fundo transparente” marcado: o mesmo sem fundo, com constância e sequência abaixo. Compartilha o PNG pela folha do sistema quando o aparelho permite; senão, “Salvar imagem”. Nada da conta (nome, @, e-mail) entra na imagem; fonte do próprio app embutida, sem requisições externas.
+
 ### Adicionado (notificações e eventos em conjunto)
 
 - **Página Notificações** (barra lateral e “Mais”): pedidos de amizade, amizades aceitas, convites recebidos e convites aceitos, agrupados em Hoje, Esta semana e Antes, com Aceitar/Recusar em linha, “Abrir no calendário”, marcar todas como lidas e apagar. Um **distintivo único** (“N notificações não lidas”), atualizado ao abrir, ao focar e a cada 60 s com a aba visível, substitui o de Amigos.
