@@ -618,6 +618,74 @@
 @utility wave-layer {
   width: 200%;
 }
+/* ───── Movimento (Prompt 23): só transform e opacity, por tokens. ───── */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: var(--ds-skeleton-dim);
+  }
+}
+/* Bloco de carregamento: cor de superfície elevada e brilho suave (parado com menos movimento). */
+@utility skeleton {
+  background-color: var(--ds-color-surface-raised);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: skeleton-pulse var(--ds-skeleton-duration) ease-in-out infinite;
+  }
+}
+/* Esqueleto do carregamento inicial (index.html): invisível nos primeiros 150 ms, depois aparece. */
+@utility boot-skeleton {
+  opacity: 0;
+  animation: fade-in var(--ds-motion-fast) var(--ds-ease-out) var(--ds-skeleton-delay) forwards;
+}
+@keyframes route-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ds-route-shift));
+  }
+}
+/* Troca de rota: fade com deslize curto do conteúdo (não bloqueia cliques: só pinta). */
+@utility route-enter {
+  animation: route-in var(--ds-motion-base) var(--ds-ease-out);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ds-pop-shift)) scale(var(--ds-pop-scale));
+  }
+}
+/* Abertura de diálogos, popovers, menus e toasts. */
+@utility pop-in {
+  animation: pop-in var(--ds-motion-base) var(--ds-ease-out);
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@utility fade-in {
+  animation: fade-in var(--ds-motion-fast) var(--ds-ease-out);
+}
+@keyframes reveal-down {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--ds-pop-shift) * -1));
+  }
+}
+/* Expansão de listas e “Mais opções”. */
+@utility reveal-down {
+  animation: reveal-down var(--ds-motion-base) var(--ds-ease-out);
+}
+@keyframes tick {
+  40% {
+    transform: scale(var(--ds-tick-scale));
+  }
+}
+/* Marcação de hábito e conclusão de tarefa: pulso curto no controle marcado. */
+@utility tick-pop {
+  animation: tick var(--ds-motion-slow) var(--ds-ease-out);
+}
 @theme {
   --animate-wave: wave var(--ds-wave-duration) linear infinite;
   --animate-sheet-in: sheet-in var(--ds-sheet-duration) ease-out;

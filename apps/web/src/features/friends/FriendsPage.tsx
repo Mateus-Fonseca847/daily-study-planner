@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Loader2, Search, ShieldOff, TriangleAlert, UsersRound } from 'lucide-react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
+import { Search, ShieldOff, TriangleAlert, UsersRound } from 'lucide-react';
 import { PageShell } from '../../components/layout/PageShell';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -53,12 +54,7 @@ function FriendsContent({ onSearch }: { onSearch: () => void }) {
   }, [load]);
 
   if (phase === 'idle' || (phase === 'loading' && lists === EMPTY_LISTS)) {
-    return (
-      <p role="status" className="inline-flex items-center gap-2 text-md text-muted">
-        <Loader2 aria-hidden strokeWidth={1.5} className="size-icon motion-safe:animate-spin" />
-        Carregando amigos…
-      </p>
-    );
+    return <SkeletonRows label="Carregando amigos…" />;
   }
   if (phase === 'indisponivel') {
     return (

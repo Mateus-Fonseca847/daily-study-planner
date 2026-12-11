@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 import { useNavigate } from 'react-router-dom';
-import { CloudOff, Loader2, TriangleAlert, UserRoundPlus, UsersRound, WifiOff } from 'lucide-react';
+import { CloudOff, TriangleAlert, UserRoundPlus, UsersRound, WifiOff } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useAuth } from '../../lib/auth/auth-store';
@@ -96,12 +97,7 @@ export function FriendsGate({ children }: { children: ReactNode }) {
         />
       );
     case 'carregando':
-      return (
-        <p role="status" className="inline-flex items-center gap-2 text-md text-muted">
-          <Loader2 aria-hidden strokeWidth={1.5} className="size-icon motion-safe:animate-spin" />
-          Carregando…
-        </p>
-      );
+      return <SkeletonRows rows={2} />;
     case 'indisponivel':
       return (
         <EmptyState

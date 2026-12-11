@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { Skeleton } from '../../components/ui/Skeleton';
 import type { ChallengeSummary, PodiumEntry } from '../../lib/challenges/repository';
 import { periodLine } from '../../lib/challenges/period';
 import { cn } from '../../lib/cn';
@@ -90,11 +91,11 @@ export function ChallengeCardSkeleton() {
   return (
     <span
       aria-hidden
-      className="flex aspect-square flex-col items-center justify-center gap-3 rounded-card-sm bg-surface p-4 motion-safe:animate-pulse"
+      className="flex aspect-square flex-col items-center justify-center gap-3 rounded-card-sm bg-surface p-4"
     >
-      <span className="size-profile-avatar rounded-full bg-raised" />
-      <span className="h-3 w-2/3 rounded-full bg-raised" />
-      <span className="h-3 w-1/3 rounded-full bg-raised" />
+      <Skeleton shape="circle" className="size-profile-avatar" />
+      <Skeleton shape="line" className="w-2/3" />
+      <Skeleton shape="line" className="w-1/3" />
     </span>
   );
 }
