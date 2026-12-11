@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 
 import { AppShell } from './components/layout/AppShell';
 import { MENU_ITEMS, SETTINGS_ITEMS } from './components/layout/nav';
 import { CalendarPage } from './features/calendar/CalendarPage';
+import { ChallengesPage } from './features/challenges/ChallengesPage';
 import { ExamsPage } from './features/exams/ExamsPage';
 import { FriendsPage } from './features/friends/FriendsPage';
 import { HabitsPage } from './features/habits/HabitsPage';
@@ -31,6 +32,7 @@ const PAGES: Record<string, ReactNode> = {
   '/foco': <FocusPage />,
   '/perfil': <ProfilePage />,
   '/amigos': <FriendsPage />,
+  '/desafios': <ChallengesPage />,
   '/notificacoes': <NotificationsPage />,
   '/preferencias': <PreferencesPage />,
 };

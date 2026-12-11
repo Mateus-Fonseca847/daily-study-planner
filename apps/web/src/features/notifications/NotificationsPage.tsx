@@ -30,6 +30,7 @@ import {
 } from '../../lib/notifications/present';
 import type { InboxItem } from '../../lib/notifications/repository';
 import { useToasts } from '../../lib/toast-store';
+import { ChallengeInvites } from '../challenges/ChallengeInvites';
 import { friendlyError, FriendsGate, useFriendsGate } from '../friends/FriendsGate';
 
 /** Sem rede, a caixa de entrada não abre (os avisos só existem no servidor). */
@@ -262,7 +263,10 @@ export function NotificationsPage() {
         />
       ) : (
         <FriendsGate>
-          <InboxContent />
+          <div className="flex flex-col gap-6">
+            <ChallengeInvites autoLoad />
+            <InboxContent />
+          </div>
         </FriendsGate>
       )}
     </PageShell>

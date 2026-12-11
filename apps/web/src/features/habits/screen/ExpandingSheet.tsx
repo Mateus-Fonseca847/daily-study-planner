@@ -52,6 +52,8 @@ interface ExpandingSheetProps {
   children: ReactNode;
   /** Diálogos por cima (confirmações), fora do painel animado. */
   overlays?: ReactNode;
+  /** Painel largo (tela do desafio: Ranking e Registros lado a lado). */
+  wide?: boolean;
 }
 
 /** Moldura: fundo escurecido e o painel (tela cheia no celular; centralizado, até 520 px, no resto). */
@@ -62,6 +64,7 @@ export function ExpandingSheet({
   onDismiss,
   children,
   overlays,
+  wide = false,
 }: ExpandingSheetProps) {
   return createPortal(
     <div className={cn('fixed inset-0 z-50', !phone && 'grid place-items-center p-4')}>
@@ -77,7 +80,10 @@ export function ExpandingSheet({
           'relative flex flex-col overflow-hidden bg-raised',
           phone
             ? 'readable vv-box fixed pt-safe-top pr-safe-right pb-safe-bottom pl-safe-left'
-            : 'max-h-modal-h w-full max-w-habit-screen rounded-habit-screen border-hair shadow-popover',
+            : cn(
+                'max-h-modal-h w-full rounded-habit-screen border-hair shadow-popover',
+                wide ? 'h-modal-h max-w-challenge-screen' : 'max-w-habit-screen',
+              ),
         )}
       >
         <div ref={contentRef} className="flex min-h-0 flex-1 flex-col">

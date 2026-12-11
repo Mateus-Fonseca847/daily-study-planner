@@ -452,6 +452,14 @@
   --ds-slide-duration: 180ms;
   --ds-fade-duration: 120ms;
 
+  /* Desafios (Prompt 22): cartão quadrado com o pódio e a tela com Ranking e Registros. */
+  --ds-challenge-card: 12rem;
+  --ds-podium-side: 3rem;
+  --ds-podium-overlap: 0.75rem;
+  --ds-challenge-screen-w: 60rem;
+  --ds-tab-indicator: 2px;
+  --ds-feed-photo-max-h: 26rem;
+
   /* Tela do hábito (Prompt 18.1): o cartão se expande até a tela e recolhe ao fechar. */
   --ds-habit-screen-w: 32.5rem;
   --ds-habit-screen-radius: 1.25rem;

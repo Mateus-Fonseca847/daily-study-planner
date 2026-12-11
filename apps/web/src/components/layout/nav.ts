@@ -11,6 +11,7 @@ import {
   ListChecks,
   Repeat,
   Settings,
+  Trophy,
   UserRound,
   UsersRound,
   type LucideIcon,
@@ -47,6 +48,7 @@ export const MENU_ITEMS: readonly NavItem[] = [
   { to: '/foco', label: 'Modo Foco', icon: Focus, badgeNew: true },
   { to: '/perfil', label: 'Perfil', icon: UserRound },
   { to: '/amigos', label: 'Amigos', icon: UsersRound },
+  { to: '/desafios', label: 'Desafios', icon: Trophy },
   { to: '/notificacoes', label: 'Notificações', icon: Bell, counter: 'notificacoes' },
 ];
 
