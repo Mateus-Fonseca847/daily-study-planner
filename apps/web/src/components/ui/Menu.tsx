@@ -118,7 +118,7 @@ export function Menu({ items, label, trigger, align = 'start', placement = 'belo
           id={panelId}
           role="menu"
           aria-label={label}
-          className={`absolute z-50 w-menu rounded-lg border-hair bg-raised p-1 shadow-popover ${
+          className={`fade-in absolute z-50 w-menu rounded-lg border-hair bg-raised p-1 shadow-popover ${
             placement === 'above' ? 'bottom-full mb-1' : 'top-full mt-1'
           } ${align === 'end' ? 'right-0' : 'left-0'}`}
         >

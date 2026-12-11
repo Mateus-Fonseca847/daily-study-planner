@@ -34,6 +34,7 @@ test('Amigos com rede lenta: skeleton com aria-busy e sem salto de layout', asyn
   await expect(skeleton).toHaveAttribute('aria-busy', 'true');
   await expect(skeleton.getByText('Carregando', { exact: false })).toBeAttached();
   await expect(skeleton.locator('.skeleton').first()).toBeVisible(); // passou dos 150 ms
+  await page.waitForTimeout(300); // a troca de rota (fade com deslize curto) já terminou
   const before = (await heading.boundingBox())!;
 
   await expect(page.getByText(BIA.nome).first()).toBeVisible({ timeout: 15_000 });

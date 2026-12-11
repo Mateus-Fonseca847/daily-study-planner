@@ -646,16 +646,6 @@
 @utility route-enter {
   animation: route-in var(--ds-motion-base) var(--ds-ease-out);
 }
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--ds-pop-shift)) scale(var(--ds-pop-scale));
-  }
-}
-/* Abertura de diálogos, popovers, menus e toasts. */
-@utility pop-in {
-  animation: pop-in var(--ds-motion-base) var(--ds-ease-out);
-}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -664,8 +654,12 @@
     opacity: 1;
   }
 }
+/*
+ * Abertura de diálogos, popovers, menus e toasts: só opacidade (o retângulo final não se move,
+ * então medidas, foco e cliques valem desde o primeiro quadro).
+ */
 @utility fade-in {
-  animation: fade-in var(--ds-motion-fast) var(--ds-ease-out);
+  animation: fade-in var(--ds-motion-base) var(--ds-ease-out);
 }
 @keyframes reveal-down {
   from {

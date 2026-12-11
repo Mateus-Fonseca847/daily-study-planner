@@ -599,7 +599,7 @@ export function TaskPanel({ eventId, type, date, time, onClose }: TaskPanelProps
             onToggle={() => setMoreOpen((open) => !open)}
           />
           {moreOpen && (
-            <div id={ids.more} className="flex flex-col gap-3">
+            <div id={ids.more} className="reveal-down flex flex-col gap-3">
               <MetaRow icon={Clock3} label="Término" htmlFor={ids.end}>
                 <input
                   id={ids.end}

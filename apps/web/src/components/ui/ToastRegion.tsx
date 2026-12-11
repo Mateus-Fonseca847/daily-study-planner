@@ -38,7 +38,7 @@ export function ToastRegion() {
       className="toast-region pointer-events-none fixed left-1/2 z-50 flex w-full max-w-toast -translate-x-1/2 flex-col gap-2 px-4"
     >
       {toasts.map((toast) => (
-        <div key={toast.id} className="pointer-events-auto">
+        <div key={toast.id} className="fade-in pointer-events-auto">
           <ToastItem toast={toast} />
         </div>
       ))}
