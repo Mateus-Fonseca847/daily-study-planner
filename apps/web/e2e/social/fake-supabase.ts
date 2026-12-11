@@ -1,4 +1,10 @@
 import type { Page, Request, Route } from '@playwright/test';
+import {
+  CHALLENGE_FUNCTIONS,
+  challengesRpc,
+  challengesState,
+  type FakeChallenges,
+} from './fake-challenges';
 
 /**
  * Supabase SIMULADO por interceptação de rede (o CI nunca fala com um banco real). Responde ao
@@ -38,6 +44,7 @@ export interface FakeState {
   activateCalls: unknown[];
   friends: FakeFriends;
   inbox: FakeInbox;
+  challenges: FakeChallenges;
 }
 
 /** Um convite do mundo simulado (as regras de verdade são testadas no banco, pelo pgTAP). */
@@ -182,6 +189,7 @@ export function initialState(patch: Partial<FakeState> = {}): FakeState {
     activateCalls: [],
     friends: friendsState(),
     inbox: inboxState(),
+    challenges: challengesState(),
     ...patch,
   };
 }
@@ -599,6 +607,12 @@ export async function fakeSupabase(page: Page, state: FakeState = initialState()
     if (path.startsWith('/rest/v1/rpc/')) {
       const fn = path.slice('/rest/v1/rpc/'.length);
       const body = (req.postDataJSON() ?? {}) as Record<string, unknown>;
+      if (CHALLENGE_FUNCTIONS.has(fn)) {
+        if (!state.challenges.migrated) {
+          return json(route, { code: 'PGRST202', message: 'Could not find the function' }, 404);
+        }
+        return json(route, challengesRpc(state.challenges, USER_ID, fn, body));
+      }
       if (INBOX_FUNCTIONS.has(fn)) {
         if (!state.inbox.migrated) {
           return json(route, { code: 'PGRST202', message: 'Could not find the function' }, 404);
@@ -653,6 +667,35 @@ export async function fakeSupabase(page: Page, state: FakeState = initialState()
         return route.fulfill({ status: 204 });
       }
       if (fn === 'delete_my_account') return route.fulfill({ status: 204 });
+    }
+
+    // Fotos dos desafios: envio, links assinados (só o que existe) e o download pelo link.
+    const MEDIA = '/storage/v1/object/challenge-media/';
+    if (method === 'POST' && path.startsWith(MEDIA)) {
+      const raw = req.postDataBuffer() ?? Buffer.alloc(0);
+      const start = raw.indexOf('RIFF');
+      const file = start >= 0 ? raw.subarray(start, start + 8 + raw.readUInt32LE(start + 4)) : raw;
+      state.challenges.media.set(decodeURIComponent(path.slice(MEDIA.length)), file);
+      return json(route, { Key: `challenge-media/${path.slice(MEDIA.length)}` });
+    }
+    if (method === 'POST' && path === '/storage/v1/object/sign/challenge-media') {
+      const { paths } = req.postDataJSON() as { paths: string[] };
+      return json(
+        route,
+        paths.map((p) =>
+          state.challenges.media.has(p)
+            ? { path: p, signedURL: `/object/sign/challenge-media/${p}?token=t`, error: null }
+            : { path: p, signedURL: null, error: 'Object not found' },
+        ),
+      );
+    }
+    if (method === 'GET' && path.startsWith('/storage/v1/object/sign/challenge-media/')) {
+      const file = state.challenges.media.get(
+        decodeURIComponent(path.slice('/storage/v1/object/sign/challenge-media/'.length)),
+      );
+      return file
+        ? route.fulfill({ status: 200, contentType: 'image/webp', body: file })
+        : json(route, { statusCode: '400', error: 'InvalidJWT', message: 'invalid' }, 400);
     }
 
     // Fotos de amigos: links assinados (só para amigos) e o download pelo link.
