@@ -20,7 +20,7 @@ const colors = {
 };
 
 const input = (over: Partial<ShareCardInput> = {}): ShareCardInput => ({
-  format: 'story',
+  format: 'adesivo',
   month: '2026-11',
   monthLabel: 'Novembro de 2026',
   habitName: 'Leitura',
@@ -28,7 +28,6 @@ const input = (over: Partial<ShareCardInput> = {}): ShareCardInput => ({
   days: { '2026-11-02': 'feito', '2026-11-03': 'previsto', '2026-11-04': 'descanso' },
   consistency: '87%',
   streak: '12 dias',
-  handle: null,
   colors,
   ...over,
 });
@@ -61,7 +60,7 @@ describe('monthGrid', () => {
 });
 
 describe('shareLayout', () => {
-  for (const format of ['story', 'square'] as const) {
+  for (const format of ['adesivo', 'transparente'] as const) {
     it(`${format}: dimensões e a grade de 6 semanas cabe dentro das margens`, () => {
       const L = shareLayout(format);
       expect([L.width, L.height]).toEqual([
@@ -72,36 +71,53 @@ describe('shareLayout', () => {
       const gridBottom = L.gridY + 6 * L.cell + 5 * L.gap;
       expect(L.gridX).toBeGreaterThanOrEqual(L.pad);
       expect(gridRight).toBeLessThanOrEqual(L.width - L.pad);
-      expect(gridBottom).toBeLessThan(L.statsY);
-      expect(L.statsY + L.statSize + 44).toBeLessThan(L.footerY - L.footerSize);
+      const bottom = L.statsY === null ? gridBottom : L.statsY + L.statSize + 48;
+      expect(bottom).toBeLessThanOrEqual(L.height - L.pad);
       expect(L.cell).toBeGreaterThan(40);
     });
   }
+
+  it('adesivo é um quadrado pequeno; só o transparente tem estatísticas', () => {
+    expect(SHARE_FORMATS.adesivo.width).toBe(SHARE_FORMATS.adesivo.height);
+    expect(SHARE_FORMATS.adesivo.width).toBeLessThan(1080);
+    expect(shareLayout('adesivo').statsY).toBeNull();
+    expect(shareLayout('transparente').statsY).not.toBeNull();
+  });
 });
 
 describe('shareCardSvg', () => {
-  it('story 1080×1920 com um retângulo por dia do mês e os estados', () => {
+  it('adesivo: cartão de cantos redondos, um retângulo por dia, sem estatísticas nem marca', () => {
     const svg = shareCardSvg(input());
-    expect(svg).toMatch(/^<svg [^>]*width="1080" height="1920"/);
+    expect(svg).toMatch(/^<svg [^>]*width="640" height="640"/);
+    expect(svg).toContain('data-card=""');
     expect(svg.match(/data-day="/g)).toHaveLength(30);
     expect(svg).toContain('data-day="2026-11-02" data-state="feito"');
     expect(svg).toContain('data-day="2026-11-04" data-state="descanso"');
     expect(svg).toContain('data-day="2026-11-20" data-state="fora"');
-    expect(svg).toContain('>Daily</text>');
+    expect(svg).toContain('>Leitura</text>');
+    expect(svg).toContain('>Novembro de 2026</text>');
+    expect(svg).not.toContain('Constância');
+    expect(svg).not.toContain('87%');
+    expect(svg).not.toContain('Daily<');
   });
 
-  it('quadrado 1080×1080', () => {
-    expect(shareCardSvg(input({ format: 'square' }))).toMatch(/width="1080" height="1080"/);
+  it('transparente: sem fundo, com constância e sequência abaixo', () => {
+    const svg = shareCardSvg(input({ format: 'transparente' }));
+    expect(svg).toMatch(/width="1080" height="1332"/);
+    expect(svg).not.toContain('data-card');
+    expect(svg).not.toMatch(/<rect width=/);
+    expect(svg).toContain('>87%</text>');
+    expect(svg).toContain('>12 dias</text>');
+    expect(svg).toContain('>Constância</text>');
+    expect(svg).toContain('>Sequência</text>');
   });
 
-  it('sem @ por padrão; com a opção, o @ aparece; textos escapados', () => {
+  it('nada da conta na imagem; textos escapados', () => {
     expect(shareCardSvg(input())).not.toContain('@');
-    expect(shareCardSvg(input({ handle: '@ana' }))).toContain('>@ana</text>');
     expect(shareCardSvg(input({ habitName: 'A <b> & "c"' }))).toContain(
       'A &lt;b&gt; &amp; &quot;c&quot;',
     );
   });
-
   it('fonte embutida só quando informada', () => {
     expect(shareCardSvg(input())).not.toContain('@font-face');
     expect(shareCardSvg(input({ fontDataUrl: 'data:font/woff2;base64,AAAA' }))).toContain(

@@ -15,7 +15,6 @@ import {
   shareCardSvg,
   type ShareFormat,
 } from '../../../lib/habits/insights/share-card';
-import { useSocial } from '../../../lib/social/social-store';
 import { formatDays } from '../../../lib/stats/format';
 import { useTheme } from '../../../lib/theme/theme-store';
 import type { Theme } from '../../../lib/theme/theme';
@@ -31,8 +30,8 @@ import {
 } from './share-image';
 
 const FORMAT_OPTIONS = [
-  { value: 'story', label: 'Story' },
-  { value: 'square', label: 'Quadrado' },
+  { value: 'adesivo', label: 'Adesivo' },
+  { value: 'transparente', label: 'Fundo transparente' },
 ] as const;
 const THEME_OPTIONS = [
   { value: 'dark', label: 'Escuro' },
@@ -55,22 +54,20 @@ interface ShareMonthDialogProps {
 
 /**
  * Compartilhar o mês: escolhe mês, formato e tema, mostra a pré-visualização (a imagem é só o que
- * aparece nela) e compartilha o PNG pela folha do sistema ou baixa PNG e SVG.
+ * aparece nela) e compartilha o PNG pela folha do sistema ou o salva.
  */
 export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps) {
   const currentTheme = useTheme((s) => s.theme);
-  const username = useSocial((s) => s.profile?.username ?? null);
   const months = useMemo(() => recentMonths(ctx.today, MONTHS), [ctx.today]);
   const [month, setMonth] = useState(months[0]!);
-  const [formatId, setFormat] = useState<ShareFormat>('story');
+  const [formatId, setFormat] = useState<ShareFormat>('adesivo');
   const [theme, setTheme] = useState<Theme>(currentTheme);
-  const [showHandle, setShowHandle] = useState(false);
   const [font, setFont] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const iconRef = useRef<HTMLSpanElement>(null);
   const [iconMarkup, setIconMarkup] = useState('');
-  const ids = { month: useId(), handle: useId() };
+  const monthId = useId();
   const Icon = HABIT_ICON_COMPONENT[habit.icon];
 
   useEffect(() => {
@@ -86,6 +83,7 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
     setIconMarkup(iconRef.current?.querySelector('svg')?.innerHTML ?? '');
   }, [habit.icon]);
 
+  const colors = useMemo(() => readShareColors(theme, habit.color), [theme, habit.color]);
   const svg = useMemo(() => {
     const ratio = monthConsistency(habit, ctx, month);
     return shareCardSvg({
@@ -97,16 +95,15 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
       days: monthShareDays(habit, ctx, month),
       consistency: ratio.percent === null ? '—' : `${ratio.percent}%`,
       streak: formatDays(streaks(habit, ctx).current),
-      handle: showHandle && username ? `@${username}` : null,
-      colors: readShareColors(theme, habit.color),
+      colors,
       fontDataUrl: font,
     });
-  }, [habit, ctx, month, formatId, iconMarkup, showHandle, username, theme, font]);
+  }, [habit, ctx, month, formatId, iconMarkup, colors, font]);
 
   const size = SHARE_FORMATS[formatId];
   const pngFile = async () => {
     const blob = await svgToPng(svg, size.width, size.height);
-    return new File([blob], shareFileName(habit.name, month, 'png'), { type: 'image/png' });
+    return new File([blob], shareFileName(habit.name, month), { type: 'image/png' });
   };
 
   const run = async (action: () => Promise<void>) => {
@@ -132,16 +129,12 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
       }
       await navigator.share({ files: [file], title: `${habit.name} — ${monthLabel(month)}` });
     });
-  const savePng = () =>
+  const save = () =>
     run(async () => {
       const file = await pngFile();
       download(file, file.name);
-      setStatus('Imagem PNG baixada.');
+      setStatus('Imagem salva.');
     });
-  const saveSvg = () => {
-    download(new Blob([svg], { type: 'image/svg+xml' }), shareFileName(habit.name, month, 'svg'));
-    setStatus('Imagem SVG baixada.');
-  };
   const shareSupported = typeof navigator.share === 'function';
 
   return (
@@ -150,17 +143,9 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={saveSvg} disabled={busy}>
+          <Button variant={shareSupported ? 'secondary' : 'primary'} onClick={save} disabled={busy}>
             <Download aria-hidden strokeWidth={1.5} className="size-icon-sm" />
-            Baixar SVG
-          </Button>
-          <Button
-            variant={shareSupported ? 'secondary' : 'primary'}
-            onClick={savePng}
-            disabled={busy}
-          >
-            <Download aria-hidden strokeWidth={1.5} className="size-icon-sm" />
-            Baixar PNG
+            Salvar imagem
           </Button>
           {shareSupported && (
             <Button onClick={share} disabled={busy}>
@@ -176,11 +161,11 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
           <Icon aria-hidden />
         </span>
         <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor={ids.month} className="text-base text-muted">
+          <label htmlFor={monthId} className="text-base text-muted">
             Mês
           </label>
           <Select
-            id={ids.month}
+            id={monthId}
             aria-label="Mês"
 
             value={month}
@@ -202,31 +187,23 @@ export function ShareMonthDialog({ habit, ctx, onClose }: ShareMonthDialogProps)
             onChange={setTheme}
           />
         </div>
-        {username && (
-          <label
-            htmlFor={ids.handle}
-            className="flex items-center gap-2 text-base coarse:min-h-touch"
-          >
-            <input
-              id={ids.handle}
-              type="checkbox"
-              checked={showHandle}
-              onChange={(e) => setShowHandle(e.target.checked)}
-              className="size-checkbox accent-accent-ink"
-            />
-            Mostrar meu @
-          </label>
-        )}
-        <img
-          src={svgDataUrl(svg)}
-          alt={`Pré-visualização: ${habit.name}, ${monthLabel(month)}`}
-          data-testid="share-preview"
-          data-format={formatId}
-          className="mx-auto h-share-preview w-auto max-w-full rounded-md border-hair"
-        />
+        {/* Fundo do tema da imagem atrás da pré-visualização: o formato transparente fica legível. */}
+        <div
+          className="flex justify-center rounded-md border-hair p-4"
+          style={{ backgroundColor: colors.bg }}
+        >
+          <img
+            src={svgDataUrl(svg)}
+            alt={`Pré-visualização: ${habit.name}, ${monthLabel(month)}`}
+            data-testid="share-preview"
+            data-format={formatId}
+            className="h-share-preview w-auto max-w-full"
+          />
+        </div>
         <p className="text-sm text-muted">
-          A imagem contém só o que aparece acima
-          {username ? '; o seu @ só entra se você marcar' : ''}.
+          {formatId === 'adesivo'
+            ? 'Um quadrado pequeno para o canto do story, só com o calendário do mês.'
+            : 'Sem fundo, com constância e sequência. Escuro = texto claro, para fotos escuras.'}
         </p>
         {status && (
           <p role="status" className="text-sm text-fg">

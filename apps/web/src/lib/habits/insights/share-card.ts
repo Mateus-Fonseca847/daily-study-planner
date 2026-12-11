@@ -1,17 +1,19 @@
 import { parseDayKey, shiftDay } from '../../dates';
 
 /**
- * Imagem do mês para compartilhar (Story 1080×1920 ou quadrada 1080×1080), montada como SVG —
- * a fonte da verdade; a conversão para PNG acontece no aparelho. Puro: cores (já resolvidas dos
- * tokens), textos, a marcação do ícone e a fonte embutida chegam prontos.
+ * Imagem do mês para compartilhar, montada como SVG — a fonte da verdade; a conversão para PNG
+ * acontece no aparelho. Dois formatos, ambos para pôr por cima de um story:
+ * - `adesivo`: quadrado pequeno (cartão de cantos redondos) só com ícone, nome, mês e calendário;
+ * - `transparente`: fundo transparente com o mesmo conteúdo e, abaixo, constância e sequência.
+ * Puro: cores (já resolvidas dos tokens), textos, a marcação do ícone e a fonte chegam prontos.
  */
 
-export type ShareFormat = 'story' | 'square';
+export type ShareFormat = 'adesivo' | 'transparente';
 
 export const SHARE_FORMATS: Record<ShareFormat, { width: number; height: number; label: string }> =
   {
-    story: { width: 1080, height: 1920, label: 'Story (9:16)' },
-    square: { width: 1080, height: 1080, label: 'Quadrado (1:1)' },
+    adesivo: { width: 640, height: 640, label: 'Adesivo' },
+    transparente: { width: 1080, height: 1332, label: 'Fundo transparente' },
   };
 
 /** Estado de cada dia na grade da imagem. */
@@ -42,12 +44,10 @@ export interface ShareCardInput {
   /** Conteúdo interno do `<svg>` do ícone (24×24, traço), do próprio app. */
   iconMarkup: string;
   days: Readonly<Record<string, ShareDay>>;
-  /** “87%”. */
+  /** “87%” (só no formato transparente). */
   consistency: string;
-  /** “12 dias”. */
+  /** “12 dias” (só no formato transparente). */
   streak: string;
-  /** `@usuario`, só com “Mostrar meu @” ligado. */
-  handle: string | null;
   colors: ShareColors;
   /** `data:font/woff2;base64,…` para o texto não depender das fontes do visualizador. */
   fontDataUrl?: string | null;
@@ -72,7 +72,7 @@ export interface ShareLayout {
   width: number;
   height: number;
   pad: number;
-  /** Topo e tamanho do cabeçalho (ícone + nome + mês). */
+  /** Topo do cabeçalho (ícone + nome + mês). */
   headerY: number;
   iconSize: number;
   nameSize: number;
@@ -83,39 +83,35 @@ export interface ShareLayout {
   cell: number;
   gap: number;
   labelSize: number;
-  statsY: number;
+  /** Topo das estatísticas; `null` no adesivo (sem estatísticas). */
+  statsY: number | null;
   statSize: number;
-  footerY: number;
-  footerSize: number;
+  /** Cantos do cartão do adesivo; 0 = sem cartão (transparente). */
+  cardRadius: number;
 }
 
 /** Medidas da imagem. A grade sempre reserva 6 semanas, para todo mês caber igual. */
 export function shareLayout(format: ShareFormat): ShareLayout {
   const { width, height } = SHARE_FORMATS[format];
-  const story = format === 'story';
-  const pad = story ? 96 : 72;
-  const iconSize = story ? 120 : 88;
-  const nameSize = story ? 64 : 52;
-  const monthSize = story ? 40 : 32;
-  const labelSize = story ? 32 : 26;
-  const statSize = story ? 56 : 44;
-  const footerSize = story ? 32 : 26;
-  const gap = story ? 16 : 12;
-  const headerH = iconSize;
-  const labelsH = labelSize + 20;
-  const statsH = statSize + 56;
-  const footerH = footerSize + pad;
+  const sticker = format === 'adesivo';
+  const pad = sticker ? 40 : 72;
+  const iconSize = sticker ? 72 : 120;
+  const nameSize = sticker ? 40 : 64;
+  const monthSize = sticker ? 26 : 40;
+  const labelSize = sticker ? 22 : 32;
+  const statSize = 64;
+  const gap = sticker ? 8 : 16;
+  const headerGap = sticker ? 28 : 48;
+  const labelsH = labelSize + (sticker ? 12 : 20);
+  const statsH = sticker ? 0 : 48 + statSize + 56;
   const byWidth = (width - 2 * pad - 6 * gap) / 7;
-  const roomH = height - pad - headerH - 48 - labelsH - statsH - 48 - footerH;
+  const roomH = height - 2 * pad - iconSize - headerGap - labelsH - statsH;
   const byHeight = (roomH - 5 * gap) / 6;
   const cell = Math.floor(Math.min(byWidth, byHeight));
-  // Conteúdo centrado na vertical (no Story sobra altura; no quadrado, cabe justo).
-  const contentH = headerH + 48 + labelsH + 6 * cell + 5 * gap + 48 + statsH;
-  const headerY = Math.max(pad, Math.round((height - footerH - contentH) / 2));
   const gridW = 7 * cell + 6 * gap;
   const gridX = Math.round((width - gridW) / 2);
-  const gridY = headerY + headerH + 48 + labelsH;
-  const statsY = gridY + 6 * cell + 5 * gap + 48;
+  const headerY = pad;
+  const gridY = headerY + iconSize + headerGap + labelsH;
   return {
     width,
     height,
@@ -129,10 +125,9 @@ export function shareLayout(format: ShareFormat): ShareLayout {
     cell,
     gap,
     labelSize,
-    statsY,
+    statsY: sticker ? null : gridY + 6 * cell + 5 * gap + 48,
     statSize,
-    footerY: height - pad,
-    footerSize,
+    cardRadius: sticker ? 48 : 0,
   };
 }
 
@@ -164,20 +159,25 @@ export function shareCardSvg(input: ShareCardInput): string {
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${L.width}" height="${L.height}" viewBox="0 0 ${L.width} ${L.height}" font-family="${FONT}">`,
     fontFace,
-    `<rect width="${L.width}" height="${L.height}" fill="${c.bg}"/>`,
   );
+  // Adesivo: cartão de cantos redondos (fora dele, transparente). Transparente: sem fundo.
+  if (L.cardRadius > 0) {
+    parts.push(
+      `<rect data-card="" x="1" y="1" width="${L.width - 2}" height="${L.height - 2}" rx="${L.cardRadius}" fill="${c.bg}" stroke="${c.line}" stroke-width="2"/>`,
+    );
+  }
 
   // Cabeçalho: ícone num círculo na cor do hábito, nome e mês.
   const r = L.iconSize / 2;
-  const cx = L.pad + r;
+  const cx = L.gridX + r;
   const cy = L.headerY + r;
   const scale = (L.iconSize * 0.5) / 24;
   parts.push(
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.habit}"/>`,
     `<g transform="translate(${cx - 12 * scale} ${cy - 12 * scale}) scale(${scale})" fill="none" stroke="${c.onHabit}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${input.iconMarkup}</g>`,
   );
-  const textX = L.pad + L.iconSize + 32;
-  const name = fitName(input.habitName, L.nameSize, L.width - textX - L.pad);
+  const textX = L.gridX + L.iconSize + Math.round(L.iconSize * 0.3);
+  const name = fitName(input.habitName, L.nameSize, L.width - textX - L.gridX);
   parts.push(
     `<text x="${textX}" y="${cy - 6}" font-size="${L.nameSize}" font-weight="700" fill="${c.fg}">${escapeXml(name)}</text>`,
     `<text x="${textX}" y="${cy + L.monthSize + 6}" font-size="${L.monthSize}" font-weight="500" fill="${c.muted}">${escapeXml(input.monthLabel)}</text>`,
@@ -187,7 +187,7 @@ export function shareCardSvg(input: ShareCardInput): string {
   SHARE_WEEKDAYS.forEach((label, i) => {
     const x = L.gridX + i * (L.cell + L.gap) + L.cell / 2;
     parts.push(
-      `<text x="${x}" y="${L.gridY - 20}" font-size="${L.labelSize}" font-weight="600" text-anchor="middle" fill="${c.muted}">${label}</text>`,
+      `<text x="${x}" y="${L.gridY - Math.round(L.labelSize * 0.6)}" font-size="${L.labelSize}" font-weight="600" text-anchor="middle" fill="${c.muted}">${label}</text>`,
     );
   });
 
@@ -215,25 +215,20 @@ export function shareCardSvg(input: ShareCardInput): string {
     }),
   );
 
-  // Constância e sequência.
-  const half = (L.width - 2 * L.pad) / 2;
-  const stat = (x: number, value: string, label: string) =>
-    `<text x="${x}" y="${L.statsY + L.statSize}" font-size="${L.statSize}" font-weight="700" text-anchor="middle" fill="${c.fg}">${escapeXml(value)}</text>` +
-    `<text x="${x}" y="${L.statsY + L.statSize + 44}" font-size="${L.labelSize}" font-weight="500" text-anchor="middle" fill="${c.muted}">${label}</text>`;
-  parts.push(
-    stat(L.pad + half / 2, input.consistency, 'Constância'),
-    stat(L.pad + half * 1.5, input.streak, 'Sequência'),
-  );
-
-  // Rodapé: @ (opcional) e a marca discreta.
-  if (input.handle) {
+  // Constância e sequência (só no transparente).
+  if (L.statsY !== null) {
+    const statsY = L.statsY;
+    const half = (L.width - 2 * L.gridX) / 2;
+    const stat = (x: number, value: string, label: string) =>
+      `<text x="${x}" y="${statsY + L.statSize}" font-size="${L.statSize}" font-weight="700" text-anchor="middle" fill="${c.fg}">${escapeXml(value)}</text>` +
+      `<text x="${x}" y="${statsY + L.statSize + 48}" font-size="${L.labelSize}" font-weight="500" text-anchor="middle" fill="${c.muted}">${label}</text>`;
     parts.push(
-      `<text x="${L.pad}" y="${L.footerY}" font-size="${L.footerSize}" font-weight="500" fill="${c.muted}">${escapeXml(input.handle)}</text>`,
+      `<g data-stats="">`,
+      stat(L.gridX + half / 2, input.consistency, 'Constância'),
+      stat(L.gridX + half * 1.5, input.streak, 'Sequência'),
+      '</g>',
     );
   }
-  parts.push(
-    `<text x="${L.width - L.pad}" y="${L.footerY}" font-size="${L.footerSize}" font-weight="700" text-anchor="end" fill="${c.muted}">Daily</text>`,
-    '</svg>',
-  );
+  parts.push('</svg>');
   return parts.join('');
 }

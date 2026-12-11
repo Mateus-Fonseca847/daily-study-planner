@@ -61,17 +61,22 @@ test.describe('estatísticas do hábito', () => {
     await expect(button).toBeFocused();
   });
 
-  test('compartilhar sem Web Share: pré-visualização e download do PNG', async ({ page }) => {
+  test('compartilhar sem Web Share: pré-visualização e “Salvar imagem” (PNG transparente)', async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
     });
     const dialog = await openShare(page);
     await expect(dialog.getByRole('button', { name: 'Compartilhar' })).toHaveCount(0);
-    await dialog.getByRole('radio', { name: 'Quadrado' }).click();
-    await expect(dialog.getByTestId('share-preview')).toHaveAttribute('data-format', 'square');
+    await dialog.getByRole('radio', { name: 'Fundo transparente' }).click();
+    await expect(dialog.getByTestId('share-preview')).toHaveAttribute(
+      'data-format',
+      'transparente',
+    );
     const [file] = await Promise.all([
       page.waitForEvent('download'),
-      dialog.getByRole('button', { name: 'Baixar PNG' }).click(),
+      dialog.getByRole('button', { name: 'Salvar imagem' }).click(),
     ]);
     expect(file.suggestedFilename()).toBe('daily-leitura-2026-11.png');
     const stream = await file.createReadStream();
@@ -79,8 +84,10 @@ test.describe('estatísticas do hábito', () => {
     for await (const chunk of stream) chunks.push(chunk as Buffer);
     const png = Buffer.concat(chunks);
     expect(png.subarray(1, 4).toString()).toBe('PNG');
-    // largura e altura no cabeçalho IHDR: 1080 × 1080
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080]);
+    // largura e altura no cabeçalho IHDR: 1080 × 1332; tipo de cor 6 = RGBA (com transparência)
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1332]);
+    expect(png[25]).toBe(6);
+    await expect(dialog.getByRole('button', { name: /SVG/ })).toHaveCount(0);
   });
 
   test('com Web Share: envia um arquivo PNG', async ({ page }) => {

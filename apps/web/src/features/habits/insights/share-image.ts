@@ -5,7 +5,7 @@ import { habitColorClass } from '../habit-icons';
 
 /**
  * Efeitos da imagem para compartilhar (o que não cabe no módulo puro): ler as cores dos tokens no
- * tema escolhido, embutir a fonte do app, converter o SVG em PNG num canvas, baixar e compartilhar.
+ * tema escolhido, embutir a fonte do app, converter o SVG em PNG num canvas, salvar e compartilhar.
  * Nada sai do aparelho além do que a pessoa compartilha; a fonte vem do próprio app (sem rede externa).
  */
 
@@ -104,7 +104,7 @@ export function canShareFile(file: File): boolean {
 }
 
 /** Nome do arquivo: `daily-leitura-2026-11.png`. */
-export function shareFileName(habitName: string, month: string, ext: 'png' | 'svg'): string {
+export function shareFileName(habitName: string, month: string): string {
   const slug =
     habitName
       .normalize('NFD')
@@ -112,5 +112,5 @@ export function shareFileName(habitName: string, month: string, ext: 'png' | 'sv
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'habito';
-  return `daily-${slug}-${month}.${ext}`;
+  return `daily-${slug}-${month}.png`;
 }
