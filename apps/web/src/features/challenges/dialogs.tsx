@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 import { ImagePlus } from 'lucide-react';
 import {
   CHALLENGE_LIMITS,
@@ -286,9 +287,7 @@ export function FriendPicker({
         Amigos ({selected.length}/{max})
       </legend>
       {phase === 'loading' && friends.length === 0 ? (
-        <p role="status" className="text-md text-muted">
-          Carregando amigos…
-        </p>
+        <SkeletonRows label="Carregando amigos…" />
       ) : options.length === 0 ? (
         <p className="text-md text-muted">Nenhum amigo disponível para convidar.</p>
       ) : (

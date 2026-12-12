@@ -129,12 +129,12 @@ test.describe('Tarefas', () => {
     await page.goto('/tarefas');
     await page.getByRole('button', { name: 'Filtrar por tipo: Todos os tipos' }).click();
     const filter = page.getByRole('dialog', { name: 'Filtrar por tipo' });
-    await filter.getByRole('checkbox', { name: 'Provas' }).check();
+    // Prova saiu do filtro (Prompt 23): só Tarefas e Especiais.
+    await expect(filter.getByRole('checkbox', { name: 'Provas' })).toHaveCount(0);
     await filter.getByRole('checkbox', { name: 'Especiais' }).check();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Filtrar por tipo: 2 tipos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Filtrar por tipo: Especiais' })).toBeVisible();
     await expect(page.getByText('Ler capítulo 3')).toHaveCount(0);
-    await expect(page.getByText('Prova de Física')).toBeVisible();
     await expect(page.getByText('Viagem de campo')).toBeVisible();
 
     await page.goto('/calendario?visao=semana&data=2026-11-10');
@@ -142,7 +142,7 @@ test.describe('Tarefas', () => {
     await expect(page.getByRole('button', { name: /^Tarefa: Ler capítulo 3/ })).toHaveCount(0);
 
     await page.reload();
-    await page.getByRole('button', { name: 'Filtrar por tipo: 2 tipos' }).click();
+    await page.getByRole('button', { name: 'Filtrar por tipo: Especiais' }).click();
     await page
       .getByRole('dialog', { name: 'Filtrar por tipo' })
       .getByRole('button', { name: 'Limpar' })

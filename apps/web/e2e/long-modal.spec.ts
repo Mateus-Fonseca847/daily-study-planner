@@ -42,23 +42,23 @@ for (const size of SIZES) {
   test.describe(`modal longo (${size.name})`, () => {
     test.use({ viewport: { width: size.width, height: size.height } });
 
-    test('Prova com 40 conteúdos: “Criar prova” sempre visível e só o miolo rola', async ({
+    test('Tarefa com 40 subtarefas: “Criar tarefa” sempre visível e só o miolo rola', async ({
       page,
     }) => {
       await page.clock.install({ time: new Date('2026-11-10T10:30:00') });
       await page.goto('/tarefas');
       await page.getByRole('button', { name: 'Criar', exact: true }).first().click();
-      await page.getByRole('menuitem', { name: 'Prova' }).click();
-      const form = page.getByRole('dialog', { name: 'Nova prova' });
-      await form.getByLabel('Título', { exact: true }).fill('Prova longa');
-      const input = form.getByLabel('Novo conteúdo');
+      await page.getByRole('menuitem', { name: 'Tarefa' }).click();
+      const form = page.getByRole('dialog', { name: 'Nova tarefa' });
+      await form.getByLabel('Título', { exact: true }).fill('Tarefa longa');
+      const input = form.getByLabel('Nova subtarefa');
       for (let i = 1; i <= 40; i += 1) {
-        await input.fill(`Conteúdo ${i}`);
+        await input.fill(`Subtarefa ${i}`);
         await input.press('Enter');
       }
-      await expect(form.getByLabel('Título de “Conteúdo 40”')).toBeAttached();
+      await expect(form.getByLabel('Título de “Subtarefa 40”')).toBeAttached();
 
-      const save = form.getByRole('button', { name: 'Criar prova' });
+      const save = form.getByRole('button', { name: 'Criar tarefa' });
       await inViewport(page, save);
       await inViewport(page, form.getByRole('button', { name: 'Fechar' }));
       // O foco segue preso no diálogo: Tab a partir do último botão volta para dentro dele.

@@ -48,7 +48,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="readable vv-box fixed z-50 flex flex-col bg-raised pt-safe-top pr-safe-right pb-safe-bottom pl-safe-left"
+        className="readable vv-box fade-in fixed z-50 flex flex-col bg-raised pt-safe-top pr-safe-right pb-safe-bottom pl-safe-left"
       >
         <header className="flex h-topbar-compact shrink-0 items-center justify-between gap-2 border-b-hair px-sheet-x">
           <h2
@@ -79,7 +79,7 @@ export function Modal({
 
   if (variant === 'side') {
     return createPortal(
-      <div className="fixed inset-0 z-50 flex justify-end bg-scrim">
+      <div className="fade-in fixed inset-0 z-50 flex justify-end bg-scrim">
         <div
           ref={ref}
           role="dialog"
@@ -116,7 +116,7 @@ export function Modal({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center bg-scrim p-4">
+    <div className="fade-in fixed inset-0 z-50 grid place-items-center bg-scrim p-4">
       <div
         ref={ref}
         role="dialog"

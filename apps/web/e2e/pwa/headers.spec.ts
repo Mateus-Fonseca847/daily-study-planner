@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const ROUTES = [
   '/calendario',
-  '/provas',
   '/tarefas',
-  '/materias',
   '/blocos',
   '/habitos',
   '/foco',
@@ -134,11 +132,14 @@ test.describe('CSP no celular (build de produção)', () => {
     await expect(page.getByRole('dialog', { name: 'Mais' })).toBeHidden();
 
     await page.getByRole('button', { name: 'Criar', exact: true }).tap();
-    await page.getByRole('menuitem', { name: 'Matéria' }).tap();
-    await expect(page.getByRole('dialog', { name: 'Nova matéria' })).toBeVisible();
-    await page.getByLabel('Nome').fill('Cálculo');
-    await page.getByRole('button', { name: 'Salvar' }).tap();
-    await expect(page.getByRole('dialog', { name: 'Nova matéria' })).toBeHidden();
+    await page.getByRole('menuitem', { name: 'Tarefa' }).tap();
+    await expect(page.getByRole('dialog', { name: 'Nova tarefa' })).toBeVisible();
+    await page.getByLabel('Título', { exact: true }).fill('Revisar');
+    await page
+      .getByRole('dialog', { name: 'Nova tarefa' })
+      .getByRole('button', { name: 'Criar tarefa' })
+      .tap();
+    await expect(page.getByRole('dialog', { name: 'Nova tarefa' })).toBeHidden();
 
     for (const view of ['Semana', 'Dia', 'Mês']) {
       await page.getByRole('radio', { name: view, exact: true }).tap();

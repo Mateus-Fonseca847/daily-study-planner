@@ -19,7 +19,8 @@ test.describe('Tema na abertura (produção)', () => {
         scheme: document.documentElement.style.colorScheme,
         bg: getComputedStyle(document.documentElement).backgroundColor,
         bodyBg: getComputedStyle(document.body).backgroundColor,
-        hydrated: document.getElementById('root')!.childElementCount > 0,
+        // O esqueleto estático do index.html não conta: só o que o React montou.
+        hydrated: document.querySelector('#root > :not(.boot-skeleton)') !== null,
       }));
       expect(state).toEqual({
         theme,

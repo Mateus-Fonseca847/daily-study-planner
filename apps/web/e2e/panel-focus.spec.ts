@@ -21,7 +21,7 @@ test.describe('Anel de foco dentro de painéis, modais e popovers', () => {
     await expectRingsInsidePanel(page);
   });
 
-  test('tarefa em edição/detalhe (prova), hábito, matéria, registrar tempo e edição do hábito pelo Painel', async ({
+  test('tarefa em edição/detalhe (prova), hábito, registrar tempo e edição do hábito pelo Painel', async ({
     page,
   }) => {
     await seedSnapshot(page, {
@@ -57,13 +57,6 @@ test.describe('Anel de foco dentro de painéis, modais e popovers', () => {
     await page.getByRole('button', { name: 'Novo hábito' }).first().click();
     const habit = page.getByRole('dialog', { name: 'Novo hábito' });
     expect((await expectRingsInsideDialog(page, habit, 10)).length).toBeGreaterThanOrEqual(6);
-    await page.keyboard.press('Escape');
-
-    await page.goto('/materias');
-    await page.getByRole('button', { name: 'Criar', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Matéria' }).click();
-    const subject = page.getByRole('dialog', { name: 'Nova matéria' });
-    expect((await expectRingsInsideDialog(page, subject, 6)).length).toBeGreaterThanOrEqual(3);
     await page.keyboard.press('Escape');
 
     await page.goto('/perfil');

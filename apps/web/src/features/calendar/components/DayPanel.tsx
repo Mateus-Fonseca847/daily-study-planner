@@ -1,14 +1,9 @@
-import { Link } from 'react-router-dom';
-import { parseISO } from 'date-fns';
 import { isOpen, type Habit, type StudyEvent } from '@daily/shared';
 import { Checkbox } from '../../../components/ui/Checkbox';
-import { ProgressBar } from '../../../components/ui/ProgressBar';
 import { cn } from '../../../lib/cn';
 import { useData } from '../../../lib/data/app-store';
-import { formatCountdown } from '../../../lib/data/countdown';
 import { isDone, isRestDay, isScheduled, type HabitContext } from '../../../lib/habits';
 import { describeRepeat, formatTimeOfDay } from '../../../lib/habits/repeat';
-import { examPrep, nextExam } from '../../../lib/stats/derive';
 import { HabitControl } from '../../habits/HabitControl';
 import { habitColorClass, HABIT_ICON_COMPONENT } from '../../habits/habit-icons';
 import { ruleOn } from '../../../lib/habits';
@@ -82,41 +77,6 @@ function DayHabits({
   );
 }
 
-/** Próxima prova: contagem regressiva, progresso dos conteúdos e atalho para abrir. */
-function NextExam({ events, now }: Pick<DayPanelProps, 'events' | 'now'>) {
-  const exam = nextExam(events, now);
-  const prep = exam ? examPrep(exam) : undefined;
-  return (
-    <section aria-labelledby="day-exam-title" className={CARD}>
-      <h3 id="day-exam-title" className={TITLE}>
-        Próxima prova
-      </h3>
-      {!exam || !prep ? (
-        <p className="mt-3 text-sm text-muted">Nenhuma prova à vista. Aproveite para planejar.</p>
-      ) : (
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="truncate text-md font-medium">{exam.title}</span>
-            <span className="shrink-0 text-md font-semibold">
-              {formatCountdown(parseISO(exam.start), now)}
-            </span>
-          </div>
-          <ProgressBar value={prep.percent / 100} aria-label={`Preparação para ${exam.title}`} />
-          <span className="text-xs text-muted">
-            {prep.hint ?? `${prep.done}/${prep.total} conteúdos (${prep.percent}%)`}
-          </span>
-          <Link
-            to="/provas"
-            className="inline-flex self-start rounded-sm text-sm text-muted underline-offset-4 hover:text-fg hover:underline coarse:min-h-touch coarse:items-center"
-          >
-            Abrir provas
-          </Link>
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** Tarefas pendentes do dia e as atrasadas, com caixa de seleção para concluir. */
 function DayTasks({ date, today, events }: Pick<DayPanelProps, 'date' | 'today' | 'events'>) {
   const setStatus = useData((s) => s.setEventStatus);
@@ -164,7 +124,6 @@ export function DayPanel(props: DayPanelProps) {
   return (
     <aside aria-label="Resumo do dia" className="flex flex-col gap-3 overflow-y-auto p-4">
       <DayHabits {...props} />
-      <NextExam events={props.events} now={props.now} />
       <DayTasks date={props.date} today={props.today} events={props.events} />
     </aside>
   );

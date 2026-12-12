@@ -47,6 +47,11 @@ export interface AchievementDef {
   /** Unidade no progresso (“17 de 25 tarefas”). */
   unit: { one: string; many: string };
   measure(facts: Facts): Measure;
+  /**
+   * Aposentada (as Provas saíram do app no Prompt 23): some da tela para quem não a conquistou;
+   * quem já a tem continua vendo. O id nunca muda.
+   */
+  retired?: true;
 }
 
 /** Contagem de itens datados: a meta N foi alcançada na data do N-ésimo. */
@@ -102,6 +107,7 @@ export const CATALOG: readonly AchievementDef[] = [
     levels: [1],
     unit: { one: 'prova', many: 'provas' },
     measure: (f) => count(f.examsCreated),
+    retired: true,
   },
   {
     id: 'maos-a-obra',
@@ -132,6 +138,7 @@ export const CATALOG: readonly AchievementDef[] = [
     levels: [1, 5, 15],
     unit: { one: 'prova', many: 'provas' },
     measure: (f) => count(f.preparedExams),
+    retired: true,
   },
   {
     id: 'ritmo',
@@ -208,6 +215,11 @@ export const CATALOG: readonly AchievementDef[] = [
 export const CATALOG_BY_ID: ReadonlyMap<string, AchievementDef> = new Map(
   CATALOG.map((def) => [def.id, def]),
 );
+
+/** O catálogo da tela: as aposentadas só aparecem para quem já as conquistou. */
+export function visibleCatalog(achieved: ReadonlyMap<string, unknown>): AchievementDef[] {
+  return CATALOG.filter((def) => !def.retired || achieved.has(def.id));
+}
 
 export const LEVEL_NAMES = ['Bronze', 'Prata', 'Ouro'] as const;
 

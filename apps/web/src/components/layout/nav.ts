@@ -3,11 +3,9 @@ import {
   Bell,
   CalendarDays,
   CircleHelp,
-  FileCheck2,
   Focus,
   Gift,
   Keyboard,
-  Library,
   ListChecks,
   Repeat,
   Settings,
@@ -41,9 +39,7 @@ export interface NavItem {
 
 export const MENU_ITEMS: readonly NavItem[] = [
   { to: '/calendario', label: 'Calendário', icon: CalendarDays },
-  { to: '/provas', label: 'Provas', icon: FileCheck2, counter: 'provas' },
   { to: '/tarefas', label: 'Tarefas', icon: ListChecks, counter: 'tarefas' },
-  { to: '/materias', label: 'Matérias', icon: Library },
   { to: '/habitos', label: 'Hábitos', icon: Repeat, counter: 'habitos' },
   { to: '/foco', label: 'Modo Foco', icon: Focus, badgeNew: true },
   { to: '/perfil', label: 'Perfil', icon: UserRound },

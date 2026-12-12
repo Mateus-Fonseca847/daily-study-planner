@@ -52,7 +52,7 @@ export function BottomSheet({ title, onClose, children, footer, hideTitle }: Bot
 
   return createPortal(
     <div className="vv-box fixed z-50">
-      <div aria-hidden className="absolute inset-0 bg-scrim" onClick={requestClose} />
+      <div aria-hidden className="fade-in absolute inset-0 bg-scrim" onClick={requestClose} />
       <div
         ref={panelRef}
         role="dialog"

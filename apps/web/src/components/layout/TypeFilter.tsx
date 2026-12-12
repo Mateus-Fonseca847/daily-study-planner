@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ChevronDown, ListFilter } from 'lucide-react';
-import { EVENT_TYPES, type EventType } from '@daily/shared';
+import type { EventType } from '@daily/shared';
 import { cn } from '../../lib/cn';
 import { EVENT_TYPE_META, TYPE_TEXT_CLASS } from '../../lib/event-meta';
 import { useTypeFilter } from '../../lib/tasks/type-filter-store';
+import { CREATABLE_TYPES } from '../../lib/tasks/type-options';
 import { Button } from '../ui/Button';
 import { Popover } from '../ui/Popover';
 
@@ -13,6 +14,10 @@ export function typeFilterLabel(types: ReadonlySet<EventType>): string {
   if (types.size === 1) return EVENT_TYPE_META[[...types][0]!].plural;
   return `${types.size} tipos`;
 }
+
+/** Prova saiu do filtro (Prompt 23); só volta se já estiver marcada, para poder ser desmarcada. */
+const filterTypes = (types: ReadonlySet<EventType>): readonly EventType[] =>
+  types.has('prova') ? [...CREATABLE_TYPES, 'prova'] : CREATABLE_TYPES;
 
 /** Lista de checkboxes com “Todos” e “Limpar” (no popover do desktop e no sheet do celular). */
 function TypeFilterOptions() {
@@ -30,7 +35,7 @@ function TypeFilterOptions() {
           />
           Todos
         </label>
-        {EVENT_TYPES.map((type) => {
+        {filterTypes(types).map((type) => {
           const meta = EVENT_TYPE_META[type];
           const Icon = meta.icon;
           return (

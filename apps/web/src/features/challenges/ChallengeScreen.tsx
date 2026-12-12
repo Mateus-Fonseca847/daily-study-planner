@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { LoadingRegion, Skeleton } from '../../components/ui/Skeleton';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Flag, LogOut, MoreHorizontal, Repeat, TriangleAlert, UserPlus, X } from 'lucide-react';
@@ -447,10 +448,10 @@ export function ChallengeScreen({
 
 function ListSkeleton() {
   return (
-    <div role="status" aria-label="Carregando" className="flex flex-col gap-2">
+    <LoadingRegion className="flex flex-col gap-2">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="h-12 rounded-md bg-surface motion-safe:animate-pulse" />
+        <Skeleton key={i} className="h-12" />
       ))}
-    </div>
+    </LoadingRegion>
   );
 }

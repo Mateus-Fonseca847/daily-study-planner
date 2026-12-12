@@ -4,14 +4,12 @@ import { AppShell } from './components/layout/AppShell';
 import { MENU_ITEMS, SETTINGS_ITEMS } from './components/layout/nav';
 import { CalendarPage } from './features/calendar/CalendarPage';
 import { ChallengesPage } from './features/challenges/ChallengesPage';
-import { ExamsPage } from './features/exams/ExamsPage';
 import { FriendsPage } from './features/friends/FriendsPage';
 import { HabitsPage } from './features/habits/HabitsPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { FocusPage } from './features/focus/FocusPage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { PreferencesPage } from './features/preferences/PreferencesPage';
-import { SubjectsPage } from './features/subjects/SubjectsPage';
 import { TasksPage } from './features/tasks/TasksPage';
 import { EntryRedirect } from './pages/EntryRedirect';
 import { LoginPage } from './pages/LoginPage';
@@ -19,15 +17,12 @@ import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { setPushNavigator } from './lib/push/open-target';
-
-const CALENDAR_PATH = '/calendario';
+import { CALENDAR_PATH, LEGACY_REDIRECTS } from './lib/routes/legacy';
 
 /** Páginas reais; as demais rotas do menu mostram o placeholder. */
 const PAGES: Record<string, ReactNode> = {
   [CALENDAR_PATH]: <CalendarPage />,
-  '/provas': <ExamsPage />,
   '/tarefas': <TasksPage />,
-  '/materias': <SubjectsPage />,
   '/habitos': <HabitsPage />,
   '/foco': <FocusPage />,
   '/perfil': <ProfilePage />,
@@ -51,10 +46,11 @@ const routes: RouteObject[] = [
         path: item.to,
         element: PAGES[item.to] ?? <PlaceholderPage item={item} />,
       })),
-      // Blocos de estudo saíram na v4: a rota antiga leva ao calendário.
-      { path: '/blocos', element: <Navigate to={CALENDAR_PATH} replace /> },
-      // Estatísticas viraram o Perfil na v4.
-      { path: '/estatisticas', element: <Navigate to="/perfil" replace /> },
+      // Rotas aposentadas (Blocos, Estatísticas, Provas, Matérias) levam ao destino atual.
+      ...Object.entries(LEGACY_REDIRECTS).map(([path, to]) => ({
+        path,
+        element: <Navigate to={to} replace />,
+      })),
       { path: '*', element: <Navigate to={CALENDAR_PATH} replace /> },
     ],
   },

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../lib/auth/auth-store';
 import { useSocial } from '../../lib/social/social-store';
 import { Button } from '../../components/ui/Button';
@@ -57,10 +57,7 @@ export function SocialSection() {
           </div>
         </>
       ) : phase === 'idle' || phase === 'loading' ? (
-        <p className="inline-flex items-center gap-2 text-md text-muted" role="status">
-          <Loader2 aria-hidden strokeWidth={1.5} className="size-icon motion-safe:animate-spin" />
-          Carregando…
-        </p>
+        <SkeletonRows rows={1} label="Carregando o perfil…" />
       ) : phase === 'indisponivel' ? (
         <p className="text-md text-soft">{error?.message}</p>
       ) : phase === 'erro' ? (

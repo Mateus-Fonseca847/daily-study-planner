@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import type { Habit } from '@daily/shared';
 import { cn } from '../../lib/cn';
@@ -31,6 +32,8 @@ export function HabitControl({ habit, date, ctx, now, showSource = true }: Habit
   const value = valueOn(habit, date, ctx);
   const target = targetOn(habit, date);
   const done = isDone(habit, date, ctx);
+  // Microanimação só na marcação feita pela pessoa (não ao abrir a lista já marcada).
+  const [popped, setPopped] = useState(false);
 
   if (habit.source !== 'manual') {
     return (
@@ -72,13 +75,18 @@ export function HabitControl({ habit, date, ctx, now, showSource = true }: Habit
         role="checkbox"
         aria-checked={done}
         aria-label={`${habit.name}: feito hoje`}
-        onClick={() => setHabitValue(habit.id, date, done ? 0 : 1, now)}
+        onClick={() => {
+          setPopped(!done);
+          setHabitValue(habit.id, date, done ? 0 : 1, now);
+        }}
         className={cn(
           'inline-flex size-goal-check shrink-0 items-center justify-center rounded-full coarse:size-touch',
           done ? 'bg-accent text-accent-fg' : 'bg-chart-track-strong',
         )}
       >
-        {done && <Check aria-hidden strokeWidth={3} className="size-icon-sm" />}
+        {done && (
+          <Check aria-hidden strokeWidth={3} className={cn('size-icon-sm', popped && 'tick-pop')} />
+        )}
       </button>
     );
   }

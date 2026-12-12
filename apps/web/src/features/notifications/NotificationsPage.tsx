@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -6,7 +7,6 @@ import {
   CalendarPlus,
   CheckCheck,
   Circle,
-  Loader2,
   Trash2,
   TriangleAlert,
   UserCheck,
@@ -171,12 +171,7 @@ function InboxContent() {
   }, [load]);
 
   if (phase === 'idle' || (phase === 'loading' && items.length === 0)) {
-    return (
-      <p role="status" className="inline-flex items-center gap-2 text-md text-muted">
-        <Loader2 aria-hidden strokeWidth={1.5} className="size-icon motion-safe:animate-spin" />
-        Carregando notificações…
-      </p>
-    );
+    return <SkeletonRows label="Carregando notificações…" />;
   }
   if (phase === 'indisponivel') {
     return (

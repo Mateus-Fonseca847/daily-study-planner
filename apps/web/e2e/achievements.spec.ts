@@ -53,7 +53,7 @@ test.describe('Medalhas e conquistas', () => {
 
     await toasts(page).getByRole('button', { name: 'Ver' }).click();
     await expect(page).toHaveURL(/\/perfil$/);
-    await expect(page.locator('#conquistas-title')).toContainText('2 de 13');
+    await expect(page.locator('#conquistas-title')).toContainText('2 de 11');
   });
 
   test('com o Modo Foco rodando, o aviso espera a sessão acabar', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('Medalhas e conquistas', () => {
     await expect(toasts(page).getByText(/medalha/)).toHaveCount(1);
 
     const section = page.locator('#conquistas');
-    await expect(section.locator('#conquistas-title')).toContainText('3 de 13');
+    await expect(section.locator('#conquistas-title')).toContainText('3 de 11');
     // Bronze em “Mãos à obra” (10), a caminho da prata (50).
     const hands = section.getByRole('button', { name: /^Mãos à obra, bronze, 12 de 50 tarefas$/ });
     await expect(hands).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('Medalhas e conquistas', () => {
 
     // Persistência: recarregar não repete o resumo nem perde as medalhas.
     await page.reload();
-    await expect(section.locator('#conquistas-title')).toContainText('3 de 13');
+    await expect(section.locator('#conquistas-title')).toContainText('3 de 11');
     await page.clock.runFor(2000);
     await expect(page.getByText(/nova medalha|novas medalhas|já conquistou/i)).toHaveCount(0);
   });

@@ -18,7 +18,6 @@ test.describe('Perfil', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ana');
     for (const title of [
       'Tempo de foco',
-      'Preparação',
       'Água',
       'Hábitos de hoje',
       'Agenda de hoje',
@@ -39,7 +38,8 @@ test.describe('Perfil', () => {
     // O cartão “Sequência” (pílula amarela) saiu: cada hábito mostra a própria chama.
     await expect(page.getByText('Sequência', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('img', { name: /^Sequência: \d+ dias?$/ }).first()).toBeVisible();
-    await expect(page.getByText('3/5 conteúdos').first()).toBeVisible();
+    // O cartão de preparação para provas saiu com as Provas (Prompt 23).
+    await expect(page.getByText('3/5 conteúdos')).toHaveCount(0);
     await expect(waterBar(page)).toHaveAttribute('aria-valuetext', /^0,7 L de 2 L/);
     for (const label of [
       'Tarefas concluídas',

@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useState } from 'react';
 import type { StudyEvent } from '@daily/shared';
 import { cn } from '../../lib/cn';
 import { toggleDoneWithUndo } from '../../lib/data/actions';
@@ -15,6 +16,8 @@ interface CompleteButtonProps {
 export function CompleteButton({ event, className }: CompleteButtonProps) {
   const done = event.status === 'concluido';
   const cancelled = event.status === 'cancelado';
+  // Microanimação só quando a pessoa conclui (não ao carregar a lista já concluída).
+  const [popped, setPopped] = useState(false);
   return (
     <button
       type="button"
@@ -25,6 +28,7 @@ export function CompleteButton({ event, className }: CompleteButtonProps) {
       title={done ? 'Reabrir' : 'Concluir'}
       onClick={(e) => {
         e.stopPropagation();
+        setPopped(!done);
         toggleDoneWithUndo(event.id);
       }}
       className={cn(
@@ -37,6 +41,7 @@ export function CompleteButton({ event, className }: CompleteButtonProps) {
         aria-hidden
         className={cn(
           'inline-flex size-checkbox items-center justify-center rounded-full border-hair transition-colors',
+          popped && done && 'tick-pop',
           done
             ? 'border-concluido bg-concluido text-on-status'
             : 'border-line-strong text-transparent group-hover:border-concluido group-hover:text-concluido',

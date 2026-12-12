@@ -11,7 +11,7 @@ const OLD_SUBTITLES = [
   'Perfil, Modo Foco e backup dos seus dados',
   'Pessoas com quem você se conectou',
 ];
-const PAGES = ['/habitos', '/tarefas', '/provas', '/materias', '/preferencias'];
+const PAGES = ['/habitos', '/tarefas', '/preferencias'];
 
 async function createFromButton(page: Page) {
   await page.getByRole('main').getByRole('button', { name: 'Nova tarefa' }).click();

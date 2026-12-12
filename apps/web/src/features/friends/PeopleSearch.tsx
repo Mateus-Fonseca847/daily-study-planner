@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { Check, Clock, Loader2, Search, UserPlus } from 'lucide-react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
+import { Check, Clock, Search, UserPlus } from 'lucide-react';
 import {
   normalizeSearchTerm,
   SEARCH_MAX_LENGTH,
@@ -167,16 +168,7 @@ export function PeopleSearch({ autoFocus = false }: { autoFocus?: boolean }) {
         {view.state === 'vazio' &&
           'Digite pelo menos 3 caracteres do @. Só aparecem perfis que escolheram aparecer na busca.'}
         {view.state === 'regra' && view.message}
-        {view.state === 'buscando' && (
-          <span className="inline-flex items-center gap-2">
-            <Loader2
-              aria-hidden
-              strokeWidth={1.5}
-              className="size-icon-sm motion-safe:animate-spin"
-            />
-            Buscando…
-          </span>
-        )}
+        {view.state === 'buscando' && <SkeletonRows rows={2} label="Buscando…" />}
         {view.state === 'pronto' &&
           (view.results.length === 0
             ? `Ninguém encontrado com “${view.term}”.`

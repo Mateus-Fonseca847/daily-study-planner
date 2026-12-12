@@ -9,7 +9,7 @@ import type {
   WaterLog,
 } from '@daily/shared';
 import { shiftDay } from '../dates';
-import { CATALOG, CATALOG_BY_ID, levelName } from './catalog';
+import { CATALOG, CATALOG_BY_ID, levelName, visibleCatalog } from './catalog';
 import {
   evaluate,
   limitFeatured,
@@ -631,5 +631,19 @@ describe('união entre dispositivos e destaques', () => {
     expect(showcase([...list, a('maos-a-obra', [NOW], true)]).map((x) => x.id)).toEqual([
       'maos-a-obra',
     ]);
+  });
+});
+
+describe('medalhas aposentadas (Provas saíram do app)', () => {
+  const ids = (achieved: Map<string, unknown>) => visibleCatalog(achieved).map((d) => d.id);
+
+  it('Preparado e Planejado somem para quem não as conquistou, com ids preservados', () => {
+    expect(ids(new Map())).not.toContain('preparado');
+    expect(ids(new Map())).not.toContain('planejado');
+    expect(CATALOG_BY_ID.get('preparado')?.retired).toBe(true);
+  });
+
+  it('quem já conquistou continua vendo', () => {
+    expect(ids(new Map([['preparado', {}]]))).toContain('preparado');
   });
 });
